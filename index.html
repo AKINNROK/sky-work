@@ -988,6 +988,26 @@ body.psheet-on .psh.week .wc{min-height:380px}
 #ndlg .dlg-b input[type=date]{width:100%;min-width:0;max-width:100%;box-sizing:border-box;display:block}
 @media(min-width:560px){#ndlg .dlg-b{grid-template-columns:1fr 1fr}}
 @media(min-width:600px){#ndlg.ncompact .dlg-b{max-height:calc(100vh - 210px)}}
+/* ===== กฎหมาย: ไฟล์แนบ / ใบรับรอง ===== */
+.lf-chip{display:inline-flex;align-items:center;gap:3px;margin-top:4px;border:0;border-radius:999px;background:var(--accent-soft);color:var(--accent);font:inherit;font-size:12px;font-weight:600;padding:2px 9px;cursor:pointer}
+.lf-list{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+.lf-row{display:flex;align-items:center;gap:10px;background:var(--paper);border-radius:12px;padding:6px 8px}
+.lf-ic{flex:none;width:44px;height:44px;border-radius:8px;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:20px;overflow:hidden}.lf-ic img{width:100%;height:100%;object-fit:cover}
+.lf-nm{flex:1;min-width:0;text-align:left;border:0;background:none;font:inherit;color:var(--ink);cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lf-nm small{display:block;color:var(--ink-3);font-size:12px}
+.lf-card{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}.lf-ch{font-weight:600;margin-bottom:8px}.lf-ch small{color:var(--ink-3);font-weight:400;margin-left:6px}
+.lf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.lf-tile{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:6px;cursor:pointer;display:flex;flex-direction:column;gap:4px;font:inherit;text-align:left}
+.lf-th{height:90px;border-radius:8px;background:var(--paper);display:flex;align-items:center;justify-content:center;font-size:30px;overflow:hidden}.lf-th img{width:100%;height:100%;object-fit:cover}
+.lf-tn{font-size:12px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+dialog.lfv{width:min(96vw,1100px);height:92vh;max-height:92vh;padding:0;border:0;border-radius:18px;overflow:hidden;background:var(--card)}
+dialog.lfv[open]{display:flex;flex-direction:column}
+.lfv-h{display:flex;align-items:center;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.lfv-t{flex:1;min-width:0}.lfv-t small{display:block;color:var(--ink-3);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lfv-t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#lfv-pos{font-size:12.5px;color:var(--ink-3)}
+.lfv-b{flex:1;overflow:auto;background:#525659;padding:12px;display:flex;flex-direction:column;align-items:center;gap:12px;-webkit-overflow-scrolling:touch}
+.lfv-img{max-width:100%;max-height:100%;object-fit:contain;background:#fff;cursor:zoom-in;border-radius:4px}.lfv-img.full{max-width:none;max-height:none;cursor:zoom-out}
+.lfv-pg{background:#fff;max-width:100%;height:auto;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.lfv-msg{color:#fff;text-align:center;padding:24px 12px;line-height:1.8}
 /* ===== หน้าเขียนบันทึก: แถบเดียว + เมนูดรอปดาวน์ ===== */
 #ndlg.nbar2 .ntool{padding:5px 6px;gap:0;flex-wrap:wrap}
 #ndlg.nbar2 .nb2{display:flex;align-items:center;gap:2px;flex:1 1 100%;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
@@ -1553,4 +1573,4 @@ setTimeout(function(){ if(window.__skyBoot)return; var d=document.createElement(
 d.style.cssText="position:fixed;left:16px;right:16px;bottom:16px;z-index:99999;background:#fff;color:#23272c;border-radius:16px;padding:16px 18px;box-shadow:0 8px 30px rgba(0,0,0,.2);font:14px/1.7 sans-serif";
 d.innerHTML="<b>Sky Plan โหลดไม่สำเร็จ</b><br>ลองกด <b>Ctrl+Shift+R</b> (มือถือ: ปิดแอปแล้วเปิดใหม่) · ถ้ายังไม่ขึ้น ส่งข้อความนี้ให้ผู้ดูแล:<br><code style='font-size:12px;word-break:break-all'>"+(window.__errs.join(" | ")||"ไม่พบ error (ไฟล์สคริปต์อาจโหลดไม่ถึง)")+"</code>"; document.body.appendChild(d); },8000);
 </script>
-<script src="app.js?v=14.14.67"></script></body></html>
+<script src="app.js?v=14.14.69"></script></body></html>

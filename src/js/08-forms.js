@@ -908,7 +908,7 @@ const data={title:el("l-title").value.trim(), cat:el("l-cat").value, unit:el("l-
 person:el("l-person").value.trim(),
 comps:[...el("l-comps").querySelectorAll("input:checked")].map(i=>i.value),
 issued:el("l-issued").value||null, expires:el("l-expires").value||null,
-cycle:+el("l-cycle").value||0, lifetime:el("l-life").checked, note:el("l-note").value.trim()};
+cycle:+el("l-cycle").value||0, lifetime:el("l-life").checked, note:el("l-note").value.trim(), files:(typeof lfFormFiles==="function"?lfFormFiles():(editingLegal&&editingLegal.files)||[])};
 el("ldlg").close();
 try{ editingLegal? await DB.collection("legal").doc(editingLegal._id).set(data) : await DB.collection("legal").add(data); }
 catch(e){ const x=explainErr(e); tell("<b>"+esc(x.title)+"</b>"+(x.fix?'<div style="font-size:13px;margin-top:8px;line-height:1.7">'+x.fix+"</div>":"")); }

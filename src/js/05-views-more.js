@@ -419,7 +419,7 @@ const opt=(arr,sel)=>arr.map(([v,l])=>`<option value="${esc(v)}"${sel===v?" sele
 const gm=R.legalGrp===undefined?"title":R.legalGrp;
 const row=(L,hideT)=>{const S=st(L), d=legalDue(L);
 return `<tr data-lg="${L._id}"${hideT?' class="lg-sub"':""}>
-<td>${hideT?"":`<div style="font-weight:600">${esc(L.title)}</div>`}
+<td>${hideT?"":`<div style="font-weight:600">${esc(L.title)}</div>`}${typeof lfChip==="function"?lfChip(L):""}
 <div class="t-note">${esc(L.unit||"")}${L.note?(L.unit?" · ":"")+esc(String(L.note).slice(0,70))+(String(L.note).length>70?"…":""):""}</div></td>
 <td>${(L.comps||[]).length?(L.comps||[]).map(k=>`<span class="tag" style="margin:1px">${esc(cLabel(k))}</span>`).join(""):"—"}</td>
 <td>${esc(L.person||"—")}</td>

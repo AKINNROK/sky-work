@@ -59,8 +59,15 @@ Object.keys(DRF).forEach(id=>{ const d=el(id); if(!d)return; const F=DRF[id];
   if(c.saving&&!(DR.lastSaved&&DR.lastSaved.failed))drLS.del(c.key); else if(c.last&&c.last!==c.base){ /* เก็บร่างไว้ */ }
   const b=d.querySelector(".dr-bar"); if(b)b.remove(); DR.cur=null; }); });
 async function drAskClose(id){ const c=DR.cur; drStore();
- const yes=await ask("<b>ยังไม่ได้กดบันทึก</b><div style=\"font-size:13px;margin-top:8px;line-height:1.7\">ปิดตอนนี้ได้ — ระบบเก็บสิ่งที่กรอกไว้เป็นร่างให้ (14 วัน) เปิดฟอร์มเดิมแล้วกด “กู้คืนร่าง” ได้</div>","ปิด (เก็บร่างไว้)");
- if(!yes||!DR.cur||DR.cur.id!==id)return; DR.cur.ok=true; setFoot("เก็บร่างไว้ให้แล้ว — เปิดฟอร์มเดิมแล้วกด “กู้คืนร่าง”"); el(id).close(); }
+ // v14.14.68: 3 ทาง — กลับไปแก้ต่อ · ปิดและทิ้ง (ไม่เก็บร่าง) · ปิดและเก็บร่าง
+ const p=ask("<b>ยังไม่ได้กดบันทึก</b><div style=\"font-size:13px;margin-top:8px;line-height:1.7\">• <b>ปิด · ทิ้งร่าง</b> — ไม่ต้องการสิ่งที่พิมพ์ไว้ ปิดแล้วหายเลย<br>• <b>ปิด · เก็บร่างไว้</b> — ระบบเก็บไว้ให้ 14 วัน เปิดฟอร์มเดิมแล้วกด “กู้คืนร่าง”</div>","ปิด · เก็บร่างไว้");
+ const yes0=el("cyes"), no0=el("cno"), cls0=yes0.className; yes0.className="btn"; no0.textContent="กลับไปแก้ต่อ";
+ const x=document.createElement("button"); x.type="button"; x.id="cdisc"; x.className="btn ghost"; x.style.color="var(--over)"; x.textContent="ปิด · ทิ้งร่าง";
+ x.onclick=()=>{ el("cdlg").close(); if(cResolve)cResolve("discard"); }; yes0.parentNode.insertBefore(x,yes0);
+ let r; try{ r=await p; }finally{ x.remove(); yes0.className=cls0; }
+ if(!r||!DR.cur||DR.cur.id!==id)return;
+ if(r==="discard"){ clearTimeout(DR.t); DR.cur.ok=true; DR.cur.saving=true; DR.lastSaved=null; drLS.del(DR.cur.key); setFoot("ปิดแล้ว — ไม่ได้เก็บร่างไว้"); el(id).close(); return; }
+ DR.cur.ok=true; setFoot("เก็บร่างไว้ให้แล้ว — เปิดฟอร์มเดิมแล้วกด “กู้คืนร่าง”"); el(id).close(); }
 { const _sm=HTMLDialogElement.prototype.showModal; HTMLDialogElement.prototype.showModal=function(){ const r=_sm.apply(this,arguments); if(DRF[this.id]){ const id=this.id; setTimeout(()=>drArm(id),180); } return r; }; }
 // บันทึกไม่สำเร็จหลังปิดฟอร์ม → เก็บร่างคืน (explainErr ถูกเรียกในทุกที่ที่บันทึกล้มเหลว)
 { const _ee=explainErr; explainErr=function(){ try{ const l=DR.lastSaved; if(l&&Date.now()-l.at<8000){ drLS.set(l.key,{at:new Date().toISOString(),label:DRF[l.id].label,snap:l.snap}); l.failed=true; setTimeout(()=>setFoot("บันทึกไม่สำเร็จ — เก็บร่างไว้ให้แล้ว เปิดฟอร์มเดิมแล้วกด “กู้คืนร่าง”"),50); } }catch(e){} return _ee.apply(this,arguments); }; }

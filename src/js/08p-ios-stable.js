@@ -17,7 +17,7 @@ function drResumeOpen(r){ const id=r.key.slice(5); let n=null; if(id!=="new"){ n
  openNote(n); let t=0; const iv=setInterval(()=>{ t++; const b=document.querySelector('#ndlg .dr-bar.has [data-dr="restore"]'); if(b){ clearInterval(iv); b.click(); } else if(t>20)clearInterval(iv); },100); }
 function drResumeBar(){ if(el("ndlg")&&el("ndlg").open)return; const L=drResumeList(); const old=el("drres"); if(old)old.remove(); if(!L.length)return;
  const r=L[0], b=document.createElement("div"); b.id="drres"; b.className="drres"; b.setAttribute("role","status");
- b.innerHTML=`📝 มีบันทึกที่ยังไม่ได้กดบันทึก <b>${esc(r.title)}</b> <span style="opacity:.75">(${esc(drHM(r.at))})</span><button type="button" data-dg="go">เปิดต่อ</button><button type="button" class="ghost" data-dg="no">ภายหลัง</button>`;
- b.addEventListener("click",e=>{ const x=e.target.closest("[data-dg]"); if(!x)return; b.remove(); if(x.dataset.dg==="go")drResumeOpen(r); });
+ b.innerHTML=`📝 มีบันทึกที่ยังไม่ได้กดบันทึก <b>${esc(r.title)}</b> <span style="opacity:.75">(${esc(drHM(r.at))})</span><button type="button" data-dg="go">เปิดต่อ</button><button type="button" class="ghost" data-dg="no">ภายหลัง</button><button type="button" class="ghost" data-dg="del">ทิ้งร่าง</button>`;
+ b.addEventListener("click",e=>{ const x=e.target.closest("[data-dg]"); if(!x)return; b.remove(); if(x.dataset.dg==="go")drResumeOpen(r); else if(x.dataset.dg==="del"){ drLS.del(r.key); setFoot("ทิ้งร่างแล้ว"); setTimeout(drResumeBar,50); } });
  document.body.appendChild(b); }
 setTimeout(()=>{ try{ drResumeBar(); }catch(e){ console.error(e); } },3500);

@@ -44,7 +44,7 @@ document.addEventListener("focusout",()=>tipHide());
 document.addEventListener("touchstart",e=>{ _touchAt=Date.now(); const t=e.target.closest&&e.target.closest("[data-tip]"); if(t){ const p=e.touches[0]; if(_tipFor===t){tipHide();} else tipShow(t,p.clientX,p.clientY); } else tipHide(); },{passive:true});
 window.addEventListener("scroll",tipHide,{passive:true});
 document.addEventListener("keydown",e=>{ if(e.key==="Escape")tipHide(); });
-const APP_VERSION="14.14.67"; const APP_DATE="17 พ.ย. 2026";
+const APP_VERSION="14.14.69"; const APP_DATE="17 พ.ย. 2026";
 const MTH=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
 const MTHFULL=["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
 const DOW=["อา","จ","อ","พ","พฤ","ศ","ส"];
@@ -2420,7 +2420,7 @@ const opt=(arr,sel)=>arr.map(([v,l])=>`<option value="${esc(v)}"${sel===v?" sele
 const gm=R.legalGrp===undefined?"title":R.legalGrp;
 const row=(L,hideT)=>{const S=st(L), d=legalDue(L);
 return `<tr data-lg="${L._id}"${hideT?' class="lg-sub"':""}>
-<td>${hideT?"":`<div style="font-weight:600">${esc(L.title)}</div>`}
+<td>${hideT?"":`<div style="font-weight:600">${esc(L.title)}</div>`}${typeof lfChip==="function"?lfChip(L):""}
 <div class="t-note">${esc(L.unit||"")}${L.note?(L.unit?" · ":"")+esc(String(L.note).slice(0,70))+(String(L.note).length>70?"…":""):""}</div></td>
 <td>${(L.comps||[]).length?(L.comps||[]).map(k=>`<span class="tag" style="margin:1px">${esc(cLabel(k))}</span>`).join(""):"—"}</td>
 <td>${esc(L.person||"—")}</td>
@@ -8642,7 +8642,7 @@ const data={title:el("l-title").value.trim(), cat:el("l-cat").value, unit:el("l-
 person:el("l-person").value.trim(),
 comps:[...el("l-comps").querySelectorAll("input:checked")].map(i=>i.value),
 issued:el("l-issued").value||null, expires:el("l-expires").value||null,
-cycle:+el("l-cycle").value||0, lifetime:el("l-life").checked, note:el("l-note").value.trim()};
+cycle:+el("l-cycle").value||0, lifetime:el("l-life").checked, note:el("l-note").value.trim(), files:(typeof lfFormFiles==="function"?lfFormFiles():(editingLegal&&editingLegal.files)||[])};
 el("ldlg").close();
 try{ editingLegal? await DB.collection("legal").doc(editingLegal._id).set(data) : await DB.collection("legal").add(data); }
 catch(e){ const x=explainErr(e); tell("<b>"+esc(x.title)+"</b>"+(x.fix?'<div style="font-size:13px;margin-top:8px;line-height:1.7">'+x.fix+"</div>":"")); }
@@ -9322,8 +9322,15 @@ Object.keys(DRF).forEach(id=>{ const d=el(id); if(!d)return; const F=DRF[id];
   if(c.saving&&!(DR.lastSaved&&DR.lastSaved.failed))drLS.del(c.key); else if(c.last&&c.last!==c.base){ /* เก็บร่างไว้ */ }
   const b=d.querySelector(".dr-bar"); if(b)b.remove(); DR.cur=null; }); });
 async function drAskClose(id){ const c=DR.cur; drStore();
- const yes=await ask("<b>ยังไม่ได้กดบันทึก</b><div style=\"font-size:13px;margin-top:8px;line-height:1.7\">ปิดตอนนี้ได้ — ระบบเก็บสิ่งที่กรอกไว้เป็นร่างให้ (14 วัน) เปิดฟอร์มเดิมแล้วกด “กู้คืนร่าง” ได้</div>","ปิด (เก็บร่างไว้)");
- if(!yes||!DR.cur||DR.cur.id!==id)return; DR.cur.ok=true; setFoot("เก็บร่างไว้ให้แล้ว — เปิดฟอร์มเดิมแล้วกด “กู้คืนร่าง”"); el(id).close(); }
+ // v14.14.68: 3 ทาง — กลับไปแก้ต่อ · ปิดและทิ้ง (ไม่เก็บร่าง) · ปิดและเก็บร่าง
+ const p=ask("<b>ยังไม่ได้กดบันทึก</b><div style=\"font-size:13px;margin-top:8px;line-height:1.7\">• <b>ปิด · ทิ้งร่าง</b> — ไม่ต้องการสิ่งที่พิมพ์ไว้ ปิดแล้วหายเลย<br>• <b>ปิด · เก็บร่างไว้</b> — ระบบเก็บไว้ให้ 14 วัน เปิดฟอร์มเดิมแล้วกด “กู้คืนร่าง”</div>","ปิด · เก็บร่างไว้");
+ const yes0=el("cyes"), no0=el("cno"), cls0=yes0.className; yes0.className="btn"; no0.textContent="กลับไปแก้ต่อ";
+ const x=document.createElement("button"); x.type="button"; x.id="cdisc"; x.className="btn ghost"; x.style.color="var(--over)"; x.textContent="ปิด · ทิ้งร่าง";
+ x.onclick=()=>{ el("cdlg").close(); if(cResolve)cResolve("discard"); }; yes0.parentNode.insertBefore(x,yes0);
+ let r; try{ r=await p; }finally{ x.remove(); yes0.className=cls0; }
+ if(!r||!DR.cur||DR.cur.id!==id)return;
+ if(r==="discard"){ clearTimeout(DR.t); DR.cur.ok=true; DR.cur.saving=true; DR.lastSaved=null; drLS.del(DR.cur.key); setFoot("ปิดแล้ว — ไม่ได้เก็บร่างไว้"); el(id).close(); return; }
+ DR.cur.ok=true; setFoot("เก็บร่างไว้ให้แล้ว — เปิดฟอร์มเดิมแล้วกด “กู้คืนร่าง”"); el(id).close(); }
 { const _sm=HTMLDialogElement.prototype.showModal; HTMLDialogElement.prototype.showModal=function(){ const r=_sm.apply(this,arguments); if(DRF[this.id]){ const id=this.id; setTimeout(()=>drArm(id),180); } return r; }; }
 // บันทึกไม่สำเร็จหลังปิดฟอร์ม → เก็บร่างคืน (explainErr ถูกเรียกในทุกที่ที่บันทึกล้มเหลว)
 { const _ee=explainErr; explainErr=function(){ try{ const l=DR.lastSaved; if(l&&Date.now()-l.at<8000){ drLS.set(l.key,{at:new Date().toISOString(),label:DRF[l.id].label,snap:l.snap}); l.failed=true; setTimeout(()=>setFoot("บันทึกไม่สำเร็จ — เก็บร่างไว้ให้แล้ว เปิดฟอร์มเดิมแล้วกด “กู้คืนร่าง”"),50); } }catch(e){} return _ee.apply(this,arguments); }; }
@@ -10170,8 +10177,8 @@ function drResumeOpen(r){ const id=r.key.slice(5); let n=null; if(id!=="new"){ n
  openNote(n); let t=0; const iv=setInterval(()=>{ t++; const b=document.querySelector('#ndlg .dr-bar.has [data-dr="restore"]'); if(b){ clearInterval(iv); b.click(); } else if(t>20)clearInterval(iv); },100); }
 function drResumeBar(){ if(el("ndlg")&&el("ndlg").open)return; const L=drResumeList(); const old=el("drres"); if(old)old.remove(); if(!L.length)return;
  const r=L[0], b=document.createElement("div"); b.id="drres"; b.className="drres"; b.setAttribute("role","status");
- b.innerHTML=`📝 มีบันทึกที่ยังไม่ได้กดบันทึก <b>${esc(r.title)}</b> <span style="opacity:.75">(${esc(drHM(r.at))})</span><button type="button" data-dg="go">เปิดต่อ</button><button type="button" class="ghost" data-dg="no">ภายหลัง</button>`;
- b.addEventListener("click",e=>{ const x=e.target.closest("[data-dg]"); if(!x)return; b.remove(); if(x.dataset.dg==="go")drResumeOpen(r); });
+ b.innerHTML=`📝 มีบันทึกที่ยังไม่ได้กดบันทึก <b>${esc(r.title)}</b> <span style="opacity:.75">(${esc(drHM(r.at))})</span><button type="button" data-dg="go">เปิดต่อ</button><button type="button" class="ghost" data-dg="no">ภายหลัง</button><button type="button" class="ghost" data-dg="del">ทิ้งร่าง</button>`;
+ b.addEventListener("click",e=>{ const x=e.target.closest("[data-dg]"); if(!x)return; b.remove(); if(x.dataset.dg==="go")drResumeOpen(r); else if(x.dataset.dg==="del"){ drLS.del(r.key); setFoot("ทิ้งร่างแล้ว"); setTimeout(drResumeBar,50); } });
  document.body.appendChild(b); }
 setTimeout(()=>{ try{ drResumeBar(); }catch(e){ console.error(e); } },3500);
 // ===== บันทึกการประชุมย้อนหลัง: ไทม์ไลน์แยกตามการประชุม (v14.14.67) =====
@@ -10297,6 +10304,89 @@ document.addEventListener("keydown",e=>{ if(e.key!=="Enter")return; const o=e.ta
   t.querySelector(".nb2-fs").textContent=(el("nefs-v")||{}).textContent||"15"; t.classList.toggle("sel",neFScope==="sel");
   t.title="ฟอนต์และขนาด · ใช้กับ"+(neFScope==="sel"?"ข้อความที่เลือก":"ทั้งบันทึก"); }catch(e){} return r; }; }
 { const _o=openNote; openNote=function(){ const r=_o.apply(this,arguments); try{ if(window.nb2Close)nb2Close(); neFBarSync(); }catch(e){} return r; }; }
+// ===== กฎหมาย & ใบรับรอง: แนบรูป / PDF / ไฟล์ใบรับรอง แล้วเปิดดูในแอป (v14.14.69) =====
+// เก็บไฟล์ใน rows (kind "nimg" — ไม่โหลดตอนเปิดแอป · อยู่ในไฟล์สำรองครบ) id "lf-<id>-<ลำดับ>" แบ่งชิ้นละ ~700KB
+// รูป: ย่อให้คมพออ่าน (ด้านยาว ≤2000px) · PDF/ไฟล์อื่น: เก็บไฟล์จริง สูงสุด 10 MB/ไฟล์
+// รายการกฎหมาย: data.files=[{id,name,type,size,n,at}] · แสดง 📎 ในตาราง + การ์ด + ฟอร์ม · ดู: รูป / PDF ทุกหน้า (pdf.js) / ไฟล์อื่น → ดาวน์โหลด
+const LF_CH=700000, LF_MAX=10*1024*1024, LF_CACHE=new Map();
+const LF={cur:[],added:[],removed:[],saved:false};
+const lfIsImg=f=>/^image\//.test(f.type||""), lfIsPdf=f=>/pdf/i.test(f.type||"")||/\.pdf$/i.test(f.name||"");
+const lfIcon=f=>lfIsImg(f)?"🖼":lfIsPdf(f)?"📄":/\.(cer|crt|pem|der|p7b|pfx)$/i.test(f.name||"")?"🔐":"📎";
+const lfSize=b=>b>=1048576?(b/1048576).toFixed(1)+" MB":Math.max(1,Math.round(b/1024))+" KB";
+function lfChip(L){ const n=(L&&L.files||[]).length; return n?`<button type="button" class="lf-chip" data-lfopen="${L._id}" title="ดูไฟล์แนบ / ใบรับรอง">📎 ${n}</button>`:""; }
+function lfRead(file){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=()=>rej(new Error("อ่านไฟล์ไม่ได้")); r.readAsDataURL(file); }); }
+async function lfUpload(file){
+ if(!SB||!uid)throw new Error("ยังไม่ได้เชื่อมต่อฐานข้อมูล");
+ let data, type=file.type||"application/octet-stream", name=file.name||"ไฟล์";
+ if(/^image\/(jpeg|png|webp|gif|heic|heif)/i.test(type)||(/^image\//.test(type)&&!/svg/.test(type))){ try{ data=await neImgScale(file,2000,.86); type="image/jpeg"; name=name.replace(/\.(png|webp|gif|heic|heif)$/i,".jpg"); }catch(e){ data=null; } }
+ if(!data){ if(file.size>LF_MAX)throw new Error("ไฟล์ “"+name+"” ใหญ่เกิน 10 MB — ย่อ/บีบอัดก่อนแนบ"); data=await lfRead(file); }
+ const id=Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-5), n=Math.ceil(data.length/LF_CH), now=new Date().toISOString();
+ for(let i=0;i<n;i++){ setFoot("กำลังอัปโหลด "+name+(n>1?" ("+(i+1)+"/"+n+")":"")+"…");
+  const {error}=await SB.from("rows").upsert({id:"lf-"+id+"-"+i,uid,kind:"nimg",data:{d:data.slice(i*LF_CH,(i+1)*LF_CH),lf:id,i,n},updated_at:now}); if(error)throw error; }
+ LF_CACHE.set(id,data); setFoot("แนบไฟล์แล้ว");
+ return {id,name:name.slice(0,120),type,size:Math.round(data.length*.75),n,at:now.slice(0,10)}; }
+async function lfGet(f){ if(LF_CACHE.has(f.id))return LF_CACHE.get(f.id); if(!SB)throw new Error("ยังไม่ได้เชื่อมต่อฐานข้อมูล");
+ const ids=[...Array(f.n||1)].map((_,i)=>"lf-"+f.id+"-"+i); const {data,error}=await SB.from("rows").select("id,data").eq("uid",uid).in("id",ids); if(error)throw error;
+ const m=new Map((data||[]).map(r=>[r.id,(r.data&&r.data.d)||""])); if(ids.some(i=>!m.has(i)))throw new Error("ไฟล์ไม่ครบ (อาจยังอัปโหลดไม่เสร็จ)");
+ const s=ids.map(i=>m.get(i)).join(""); LF_CACHE.set(f.id,s); return s; }
+async function lfDel(f){ if(!SB||!f)return; for(let i=0;i<(f.n||1);i++){ try{ await SB.from("rows").delete().eq("uid",uid).eq("id","lf-"+f.id+"-"+i); }catch(e){} } LF_CACHE.delete(f.id); }
+function lfBlob(data){ const m=data.match(/^data:([^;,]*)(;base64)?,(.*)$/s); if(!m)return null; const bin=m[2]?atob(m[3]):decodeURIComponent(m[3]); const u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i); return new Blob([u],{type:m[1]||"application/octet-stream"}); }
+async function lfDownload(f){ try{ const b=lfBlob(await lfGet(f)); const u=URL.createObjectURL(b), a=document.createElement("a"); a.href=u; a.download=f.name||"file"; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(u); a.remove(); },4000); }
+ catch(e){ tell("<b>ดาวน์โหลดไม่สำเร็จ</b><div style=\"font-size:13px;margin-top:8px\">"+esc(e.message||e)+"</div>"); } }
+// ---------- ตัวดูไฟล์ ----------
+const LFV={list:[],i:0,title:"",tok:0};
+function lfvEl(){ let d=el("lfv"); if(d)return d; d=document.createElement("dialog"); d.id="lfv"; d.className="lfv";
+ d.innerHTML=`<div class="lfv-h"><div class="lfv-t"><small id="lfv-sub"></small><b id="lfv-name"></b></div><span id="lfv-pos"></span>
+ <button type="button" class="btn ghost sm" id="lfv-prev" aria-label="ไฟล์ก่อนหน้า">‹</button><button type="button" class="btn ghost sm" id="lfv-next" aria-label="ไฟล์ถัดไป">›</button>
+ <button type="button" class="btn ghost sm" id="lfv-dl">⬇ ดาวน์โหลด</button><button type="button" class="btn sm" id="lfv-x">ปิด</button></div><div class="lfv-b" id="lfv-b"></div>`;
+ document.body.appendChild(d);
+ el("lfv-x").onclick=()=>d.close(); el("lfv-prev").onclick=()=>lfvShow(LFV.i-1); el("lfv-next").onclick=()=>lfvShow(LFV.i+1); el("lfv-dl").onclick=()=>lfDownload(LFV.list[LFV.i]);
+ d.addEventListener("close",()=>{ LFV.tok++; el("lfv-b").innerHTML=""; });
+ d.addEventListener("click",e=>{ const im=e.target.closest(".lfv-img"); if(im)im.classList.toggle("full"); }); return d; }
+function lfView(list,i,title){ if(!list||!list.length)return; LFV.list=list; LFV.title=title||""; const d=lfvEl(); if(!d.open)d.showModal(); lfvShow(i||0); }
+async function lfvShow(i){ const L=LFV.list; if(i<0||i>=L.length)return; LFV.i=i; const f=L[i], tok=++LFV.tok, b=el("lfv-b");
+ el("lfv-name").textContent=lfIcon(f)+" "+f.name; el("lfv-sub").textContent=LFV.title; el("lfv-pos").textContent=L.length>1?(i+1)+"/"+L.length:"";
+ el("lfv-prev").hidden=el("lfv-next").hidden=L.length<2; el("lfv-prev").disabled=i===0; el("lfv-next").disabled=i===L.length-1;
+ b.innerHTML=`<div class="lfv-msg">กำลังโหลด…</div>`;
+ let data; try{ data=await lfGet(f); }catch(e){ if(tok===LFV.tok)b.innerHTML=`<div class="lfv-msg">โหลดไฟล์ไม่สำเร็จ — ${esc(e.message||e)}</div>`; return; } if(tok!==LFV.tok)return;
+ if(lfIsImg(f)){ b.innerHTML=`<img class="lfv-img" alt="${esc(f.name)}" title="แตะเพื่อขยาย/ย่อ">`; b.querySelector("img").src=data; return; }
+ if(lfIsPdf(f)){ try{ const lib=await pdfjsLoad(), blob=lfBlob(data), pdf=await lib.getDocument({data:new Uint8Array(await blob.arrayBuffer()),isEvalSupported:false}).promise; if(tok!==LFV.tok)return;
+   b.innerHTML=`<div class="lfv-msg">${pdf.numPages} หน้า</div>`; const W=Math.min(1400,(b.clientWidth||800)-24), dpr=Math.min(2,devicePixelRatio||1), N=Math.min(pdf.numPages,40);
+   for(let p=1;p<=N;p++){ if(tok!==LFV.tok)return; const pg=await pdf.getPage(p), v=pg.getViewport({scale:1}), sc=W/v.width, vp=pg.getViewport({scale:sc*dpr});
+    const c=document.createElement("canvas"); c.className="lfv-pg"; c.width=Math.round(vp.width); c.height=Math.round(vp.height); c.style.width=Math.round(vp.width/dpr)+"px";
+    b.appendChild(c); await pg.render({canvasContext:c.getContext("2d"),viewport:vp}).promise; try{ pg.cleanup(); }catch(e){} }
+   if(pdf.numPages>N){ const m=document.createElement("div"); m.className="lfv-msg"; m.textContent="แสดง "+N+" หน้าแรก — กดดาวน์โหลดเพื่อดูทั้งไฟล์"; b.appendChild(m); } }
+  catch(e){ if(tok===LFV.tok)b.innerHTML=`<div class="lfv-msg">แสดง PDF ในแอปไม่ได้ (${esc(e.message||e)}) — กด ⬇ ดาวน์โหลด เพื่อเปิดดู</div>`; } return; }
+ b.innerHTML=`<div class="lfv-msg"><div style="font-size:42px">${lfIcon(f)}</div><b>${esc(f.name)}</b> · ${lfSize(f.size||0)}<br>ไฟล์ชนิดนี้แสดงในแอปไม่ได้ — กด <b>⬇ ดาวน์โหลด</b> เพื่อเปิดด้วยแอปในเครื่อง</div>`; }
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-lfopen]"); if(!b)return; e.preventDefault(); e.stopPropagation();
+ const L=legal.find(x=>x._id===b.dataset.lfopen); if(L)lfView(L.files||[],+(b.dataset.lfi||0),L.title); },true);
+// ---------- ฟอร์ม: แนบ / ลบ ----------
+function lfFormFiles(){ return LF.cur.map(f=>({id:f.id,name:f.name,type:f.type,size:f.size,n:f.n,at:f.at})); }
+function lfFormPaint(){ const box=el("l-flist"); if(!box)return;
+ box.innerHTML=LF.cur.map((f,i)=>`<div class="lf-row"><span class="lf-ic" data-lfth="${i}">${lfIcon(f)}</span><button type="button" class="lf-nm" data-lfv="${i}">${esc(f.name)}<small>${lfSize(f.size||0)}${f.at?" · แนบ "+fmtDate(f.at):""}</small></button><button type="button" class="btn ghost sm" data-lfrm="${i}" aria-label="ลบไฟล์" title="ลบไฟล์นี้">✕</button></div>`).join("")||`<div class="hint" style="margin:0">ยังไม่มีไฟล์ — แนบรูปถ่ายใบรับรอง ไฟล์ PDF หรือไฟล์ใบรับรอง (.cer) ได้</div>`;
+ box.querySelectorAll("[data-lfth]").forEach(async s=>{ const f=LF.cur[+s.dataset.lfth]; if(!lfIsImg(f))return; try{ const d=await lfGet(f); if(s.isConnected)s.innerHTML=`<img src="${d}" alt="">`; }catch(e){} }); }
+(function(){ const dlg=el("ldlg"), note=el("l-note"); if(!dlg||!note)return; const f=note.closest(".f");
+ const w=document.createElement("div"); w.className="f wide"; w.innerHTML=`<label>ไฟล์แนบ / ใบรับรอง <small style="font-weight:400">รูปถ่าย · PDF · .cer · สูงสุด 10 MB ต่อไฟล์</small></label><div id="l-flist" class="lf-list"></div>
+ <div><button type="button" class="btn ghost sm" id="l-fadd">📎 แนบรูป / ไฟล์</button><input type="file" id="l-file" multiple hidden accept="image/*,application/pdf,.pdf,.cer,.crt,.pem,.der,.p7b,.doc,.docx,.xls,.xlsx"></div>`;
+ f.parentNode.insertBefore(w,f.nextSibling);
+ el("l-fadd").onclick=()=>el("l-file").click();
+ el("l-file").addEventListener("change",async e=>{ const fs=[...e.target.files]; e.target.value=""; const bt=el("l-fadd"); bt.disabled=true;
+  for(const file of fs){ try{ const m=await lfUpload(file); LF.cur.push(m); LF.added.push(m); lfFormPaint(); }catch(er){ tell("<b>แนบไฟล์ไม่สำเร็จ</b><div style=\"font-size:13px;margin-top:8px\">"+esc(er.message||er)+"</div>"); } }
+  bt.disabled=false; });
+ w.addEventListener("click",async e=>{ const v=e.target.closest("[data-lfv]"), r=e.target.closest("[data-lfrm]");
+  if(v){ lfView(LF.cur,+v.dataset.lfv,el("l-title").value); return; }
+  if(r){ const fl=LF.cur[+r.dataset.lfrm]; if(!fl||!await ask("ลบไฟล์ “"+esc(fl.name)+"” ออกจากรายการนี้ใช่ไหมคะ?<div style=\"font-size:13px;margin-top:6px;color:var(--ink-3)\">ไฟล์จะถูกลบจริงเมื่อกด บันทึก</div>","ลบไฟล์"))return;
+   LF.cur=LF.cur.filter(x=>x!==fl); if(LF.added.includes(fl)){ LF.added=LF.added.filter(x=>x!==fl); lfDel(fl); } else LF.removed.push(fl); lfFormPaint(); } });
+ el("lsave").addEventListener("click",()=>{ if(el("l-title").value.trim())LF.saved=true; },true);
+ dlg.addEventListener("close",()=>{ if(LF.saved){ LF.removed.forEach(lfDel); } else LF.added.forEach(lfDel); LF.added=[]; LF.removed=[]; LF.saved=false; });
+})();
+{ const _o=openLegal; openLegal=function(L){ LF.cur=[...((L&&L.files)||[])]; LF.added=[]; LF.removed=[]; LF.saved=false; const r=_o.apply(this,arguments); lfFormPaint(); return r; }; }
+// ---------- การ์ด ----------
+{ const _c=openLegalCard; openLegalCard=function(L){ const r=_c.apply(this,arguments); try{ const fs=(L&&L.files)||[], body=el("vc-body"); if(!body)return r;
+  const s=document.createElement("div"); s.className="lf-card"; s.innerHTML=`<div class="lf-ch">ไฟล์แนบ / ใบรับรอง <small>${fs.length?fs.length+" ไฟล์":"ยังไม่มี"}</small></div>`+
+   (fs.length?`<div class="lf-grid">${fs.map((f,i)=>`<button type="button" class="lf-tile" data-lfopen="${L._id}" data-lfi="${i}"><span class="lf-th" data-lft="${i}">${lfIcon(f)}</span><span class="lf-tn">${esc(f.name)}</span></button>`).join("")}</div>`
+    :`<div class="hint" style="margin:0">กด แก้ไข → “📎 แนบรูป / ไฟล์” เพื่อเก็บรูป/PDF ใบรับรองไว้ดูได้ทุกเครื่อง</div>`);
+  body.appendChild(s); s.querySelectorAll("[data-lft]").forEach(async t=>{ const f=fs[+t.dataset.lft]; if(!lfIsImg(f))return; try{ const d=await lfGet(f); if(t.isConnected)t.innerHTML=`<img src="${d}" alt="">`; }catch(e){} }); }catch(e){ console.error(e); } return r; }; }
 function gate(mode){
 gateMode=mode;
 const b=el("gatebody");
