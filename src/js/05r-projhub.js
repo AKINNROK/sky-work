@@ -69,12 +69,12 @@ function projView(){
 <div class="ph-grid">${shown.map(x=>phCard(x.t,x.r)).join("")||`<div class="card"><div class="empty">ไม่มีโปรเจคในกลุ่มนี้</div></div>`}</div>`;
  return header("Project Hub",open.length+" โปรเจคที่กำลังทำ",false).replace(/<\/div>\s*$/,`<div class="ph-hb"><button class="btn ghost" id="phSum">${svg(ICON.ai,17)}<span>สรุปผู้บริหาร</span></button><button class="btn addbtn" id="phNew">${svg('<path d="M12 5v14M5 12h14"/>',18)}<span>เพิ่มโปรเจค</span></button></div></div>`)+
 `<div class="ph-stat">
-<div class="ph-s"><b>${avg}%</b><span>ความคืบหน้าเฉลี่ย</span></div>
-<div class="ph-s"><b style="color:var(--over)">${cnt("r")}</b><span>ต้องช่วย</span></div>
-<div class="ph-s"><b style="color:#d99a14">${cnt("y")}</b><span>เฝ้าระวัง</span></div>
-<div class="ph-s"><b style="color:var(--ok)">${cnt("g")}</b><span>ตามแผน</span></div>
-<div class="ph-s"><b>${kall.length?kok+"/"+kall.length:"—"}</b><span>KPI ถึงเป้า</span></div>
-<div class="ph-s"><b${stale?` style="color:var(--over)"`:""}>${stale}</b><span>ไม่อัปเดตเกิน 7 วัน</span></div></div>
+<div class="ph-s" data-phgo="all" title="ดูโปรเจคที่กำลังทำทั้งหมด"><b>${avg}%</b><span>ความคืบหน้าเฉลี่ย</span></div>
+<div class="ph-s" data-phgo="r" title="ดูโปรเจคที่ต้องช่วย"><b style="color:var(--over)">${cnt("r")}</b><span>ต้องช่วย</span></div>
+<div class="ph-s" data-phgo="y" title="ดูโปรเจคที่เฝ้าระวัง"><b style="color:#d99a14">${cnt("y")}</b><span>เฝ้าระวัง</span></div>
+<div class="ph-s" data-phgo="g" title="ดูโปรเจคที่ตามแผน"><b style="color:var(--ok)">${cnt("g")}</b><span>ตามแผน</span></div>
+<div class="ph-s" data-phgo="kpim" title="เปิด KPI รายเดือน"><b>${kall.length?kok+"/"+kall.length:"—"}</b><span>KPI ถึงเป้า</span></div>
+<div class="ph-s" ${regList("phStale","โปรเจคที่ไม่อัปเดตเกิน 7 วัน",open.filter(t=>{ const a=phLogAge(t); return a===null||a>7; }).map(t=>({fn:()=>phOpen(t._id),t1:t.title,t2:(phLogAge(t)===null?"ยังไม่เคยอัปเดต":"อัปเดตล่าสุด "+phLogAge(t)+" วันก่อน")+" · ความคืบหน้า "+phProg(t)+"%",d:"📊",p:"เปิด",pc:"s-wait"})))} title="ดูโปรเจคที่ไม่อัปเดต"><b${stale?` style="color:var(--over)"`:""}>${stale}</b><span>ไม่อัปเดตเกิน 7 วัน</span></div></div>
 <div class="toolbar"><div class="seg">${tabs.map(([k,l])=>`<button data-pht="${k}" aria-pressed="${PH.tab===k}">${l}</button>`).join("")}</div></div>${body}`;
 }
 function phCard(t,r){
@@ -276,6 +276,7 @@ function projWire(){
  document.querySelectorAll("[data-phopen]").forEach(n=>{ n.onclick=ev=>{ ev.stopPropagation(); phOpen(n.dataset.phopen); }; n.onkeydown=ev=>{ if(ev.key==="Enter")phOpen(n.dataset.phopen); }; });
  document.querySelectorAll("[data-pht]").forEach(n=>n.onclick=()=>{ PH.tab=n.dataset.pht; render(); });
  document.querySelectorAll("[data-phf]").forEach(n=>n.onclick=()=>{ PH.flt=n.dataset.phf; render(); });
+ document.querySelectorAll("[data-phgo]").forEach(n=>{ n.style.cursor="pointer"; n.onclick=()=>{ const k=n.dataset.phgo; if(k==="kpim")PH.tab="kpim"; else{ PH.tab="cards"; PH.flt=k; } render(); const g=document.querySelector(".ph-grid,.ph-flt,#view .toolbar"); if(g)g.scrollIntoView({behavior:"smooth",block:"start"}); }; });
   if(PH.tab==="kpim")kmWire();
  if(el("phNew"))el("phNew").onclick=()=>open_(null,"proj",true);
  if(el("phSum"))el("phSum").onclick=phSummary;

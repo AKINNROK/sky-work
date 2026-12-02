@@ -172,10 +172,18 @@ n.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();hardRefresh(
 }
 let LISTBOX={};
 function regList(key,title,rows,acts){ LISTBOX[key]={title,rows,acts:acts||null}; return `data-list="${esc(key)}"`; }
+// v14.14.71: แปลงข้อมูลเป็นแถวในกล่องรายการ (การ์ดสถิติทุกหน้ากดดูรายการได้)
+const dlDay=d=>d?d.getDate()+"<br>"+MTH[d.getMonth()]:"—";
+const dlT=(t,t2)=>{ const d=dueDate(t); return {id:t._id,t1:t.title||"(ไม่มีชื่อ)",t2:t2!=null?t2:[t.company?cLabel(t.company):"",t.owner||"",t.place||""].filter(Boolean).join(" · "),d:dlDay(d),p:t.status||"",pc:sCls(t.status)}; };
+const dlTx=x=>{ const d=x.date?new Date(x.date):null; return {tx:x._id,t1:x.note||(x.kind==="income"?"รายรับ":"รายจ่าย"),t2:[x.date?fmtDate(x.date):"",x.company?cLabel(x.company):""].filter(Boolean).join(" · "),d:dlDay(d),p:(x.kind==="income"?"+":"−")+baht(+x.amount||0)+" ฿",pc:x.kind==="income"?"s-done":"s-run"}; };
+const dlLg=L=>{ const d=legalDue(L), S=legalState(L); return {lg:L._id,t1:L.title,t2:[(L.comps||[]).map(cLabel).join(", "),L.person||"ยังไม่มีผู้รับผิดชอบ"].filter(Boolean).join(" · "),d:dlDay(d),p:S.t,pc:S.c}; };
+const dlNt=n=>{ const d=n.date?new Date(n.date):null; return {nt:n._id,t1:n.title||"(ไม่มีหัวข้อ)",t2:[n.kind||"โน้ต",n.pin?"ปักหมุด":"",n.tag?"#"+n.tag:""].filter(Boolean).join(" · "),d:dlDay(d),p:"เปิดดู",pc:n.pin?"s-run":"s-wait"}; };
+const dlIx=x=>({ix:x._id,t1:x.title||x.name||"(ไม่มีชื่อ)",t2:[x.owner||"",x.url?"มีลิงก์":"ยังไม่มีลิงก์"].filter(Boolean).join(" · "),d:"🔗",p:x.url?"มีลิงก์":"ไม่มีลิงก์",pc:x.url?"s-done":"s-wait"});
+const dlSort=a=>a.slice().sort((x,y)=>{ const A=dueDate(x),B=dueDate(y); return (A?A.getTime():9e15)-(B?B.getTime():9e15); });
 function openListBox(key){
 const L=LISTBOX[key]; if(!L||!L.rows.length)return;
 el("pdlgh").textContent=L.title;
-const clk=r=>!!(r.id||r.tx||r.lg);
+const clk=r=>!!(r.id||r.tx||r.lg||r.nt||r.ix||r.fn);
 const anyClk=L.rows.some(clk);
 let seenClk=false, seenStatic=false;
 el("pdlgb").innerHTML=`<div class="list">${L.rows.map((r,i)=>{
@@ -193,6 +201,9 @@ const r=L.rows[+n.dataset.pick]; el("pdlg").close();
 if(r.id){const t=items.find(x=>x._id===r.id); if(t)openCard(t);}
 else if(r.tx){const x=ledger.find(v=>v._id===r.tx); if(x)openTxCard(x);}
 else if(r.lg){const g=legal.find(x=>x._id===r.lg); if(g)openLegalCard(g);}
+else if(r.nt){const n=notes.find(x=>x._id===r.nt); if(n)viewNote(n);}
+else if(r.ix){const x=idx.find(v=>v._id===r.ix); if(x)openIdxCard(x);}
+else if(r.fn){ try{ r.fn(); }catch(e){ console.error(e); } }
 });
 el("pdlg").showModal();
 }

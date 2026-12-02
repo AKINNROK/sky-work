@@ -44,7 +44,7 @@ document.addEventListener("focusout",()=>tipHide());
 document.addEventListener("touchstart",e=>{ _touchAt=Date.now(); const t=e.target.closest&&e.target.closest("[data-tip]"); if(t){ const p=e.touches[0]; if(_tipFor===t){tipHide();} else tipShow(t,p.clientX,p.clientY); } else tipHide(); },{passive:true});
 window.addEventListener("scroll",tipHide,{passive:true});
 document.addEventListener("keydown",e=>{ if(e.key==="Escape")tipHide(); });
-const APP_VERSION="14.14.70"; const APP_DATE="17 พ.ย. 2026";
+const APP_VERSION="14.14.71"; const APP_DATE="17 พ.ย. 2026";
 const MTH=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
 const MTHFULL=["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
 const DOW=["อา","จ","อ","พ","พฤ","ศ","ส"];
@@ -83,7 +83,7 @@ const legalDue=L=>{ if(!L)return null;
 if(L.expires)return new Date(L.expires);
 if(L.issued&&+L.cycle)return addMonths(L.issued,+L.cycle);
 return null; };
-// v14.14.70: แจ้งเตือนล่วงหน้าต่อรายการ (rmd วัน · ไม่ระบุ = 90 · 0 = ไม่ต้องเตือนล่วงหน้า)
+// v14.14.71: แจ้งเตือนล่วงหน้าต่อรายการ (rmd วัน · ไม่ระบุ = 90 · 0 = ไม่ต้องเตือนล่วงหน้า)
 const lgRmd=L=>L&&L.rmd!=null&&L.rmd!==""&&!isNaN(+L.rmd)?Math.max(0,Math.min(365,+L.rmd)):90;
 const lgMiles=L=>{ const r=lgRmd(L); return [...new Set([r,30,14,7,3,1,0])].filter(m=>m<=r).sort((a,b)=>b-a); };
 const legalState=L=>{
@@ -929,10 +929,18 @@ n.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();hardRefresh(
 }
 let LISTBOX={};
 function regList(key,title,rows,acts){ LISTBOX[key]={title,rows,acts:acts||null}; return `data-list="${esc(key)}"`; }
+// v14.14.71: แปลงข้อมูลเป็นแถวในกล่องรายการ (การ์ดสถิติทุกหน้ากดดูรายการได้)
+const dlDay=d=>d?d.getDate()+"<br>"+MTH[d.getMonth()]:"—";
+const dlT=(t,t2)=>{ const d=dueDate(t); return {id:t._id,t1:t.title||"(ไม่มีชื่อ)",t2:t2!=null?t2:[t.company?cLabel(t.company):"",t.owner||"",t.place||""].filter(Boolean).join(" · "),d:dlDay(d),p:t.status||"",pc:sCls(t.status)}; };
+const dlTx=x=>{ const d=x.date?new Date(x.date):null; return {tx:x._id,t1:x.note||(x.kind==="income"?"รายรับ":"รายจ่าย"),t2:[x.date?fmtDate(x.date):"",x.company?cLabel(x.company):""].filter(Boolean).join(" · "),d:dlDay(d),p:(x.kind==="income"?"+":"−")+baht(+x.amount||0)+" ฿",pc:x.kind==="income"?"s-done":"s-run"}; };
+const dlLg=L=>{ const d=legalDue(L), S=legalState(L); return {lg:L._id,t1:L.title,t2:[(L.comps||[]).map(cLabel).join(", "),L.person||"ยังไม่มีผู้รับผิดชอบ"].filter(Boolean).join(" · "),d:dlDay(d),p:S.t,pc:S.c}; };
+const dlNt=n=>{ const d=n.date?new Date(n.date):null; return {nt:n._id,t1:n.title||"(ไม่มีหัวข้อ)",t2:[n.kind||"โน้ต",n.pin?"ปักหมุด":"",n.tag?"#"+n.tag:""].filter(Boolean).join(" · "),d:dlDay(d),p:"เปิดดู",pc:n.pin?"s-run":"s-wait"}; };
+const dlIx=x=>({ix:x._id,t1:x.title||x.name||"(ไม่มีชื่อ)",t2:[x.owner||"",x.url?"มีลิงก์":"ยังไม่มีลิงก์"].filter(Boolean).join(" · "),d:"🔗",p:x.url?"มีลิงก์":"ไม่มีลิงก์",pc:x.url?"s-done":"s-wait"});
+const dlSort=a=>a.slice().sort((x,y)=>{ const A=dueDate(x),B=dueDate(y); return (A?A.getTime():9e15)-(B?B.getTime():9e15); });
 function openListBox(key){
 const L=LISTBOX[key]; if(!L||!L.rows.length)return;
 el("pdlgh").textContent=L.title;
-const clk=r=>!!(r.id||r.tx||r.lg);
+const clk=r=>!!(r.id||r.tx||r.lg||r.nt||r.ix||r.fn);
 const anyClk=L.rows.some(clk);
 let seenClk=false, seenStatic=false;
 el("pdlgb").innerHTML=`<div class="list">${L.rows.map((r,i)=>{
@@ -950,6 +958,9 @@ const r=L.rows[+n.dataset.pick]; el("pdlg").close();
 if(r.id){const t=items.find(x=>x._id===r.id); if(t)openCard(t);}
 else if(r.tx){const x=ledger.find(v=>v._id===r.tx); if(x)openTxCard(x);}
 else if(r.lg){const g=legal.find(x=>x._id===r.lg); if(g)openLegalCard(g);}
+else if(r.nt){const n=notes.find(x=>x._id===r.nt); if(n)viewNote(n);}
+else if(r.ix){const x=idx.find(v=>v._id===r.ix); if(x)openIdxCard(x);}
+else if(r.fn){ try{ r.fn(); }catch(e){ console.error(e); } }
 });
 el("pdlg").showModal();
 }
@@ -1123,7 +1134,7 @@ d:d?`${d.getDate()}<br>${MTH[d.getMonth()]}`:"—",c:"var(--run-soft)",ic:"var(-
 budBanner(THISYEAR)+
 `<div class="dash">
 ${HOME_COMPACT?homeStrip():homeQ1()}
-<div class="card hero span2"${tipAttr("ความคืบหน้า · "+scopeLabel()+" · "+pct+"%","เสร็จสิ้น|"+done+" งาน","กำลังดำเนินการ|"+run+" งาน","รอดำเนินการ|"+wait+" งาน",cancelled?"ยกเลิก|"+cancelled+" งาน (ไม่นับ)":"","คิดจาก งานเสร็จ ÷ งานทั้งหมด ไม่รวมงานที่ยกเลิกและไอเดีย")}><div class="lab">ความคืบหน้า · ${scopeLabel()}</div>
+<div class="card hero span2" ${jump("all")}${tipAttr("ความคืบหน้า · "+scopeLabel()+" · "+pct+"%","เสร็จสิ้น|"+done+" งาน","กำลังดำเนินการ|"+run+" งาน","รอดำเนินการ|"+wait+" งาน",cancelled?"ยกเลิก|"+cancelled+" งาน (ไม่นับ)":"","คิดจาก งานเสร็จ ÷ งานทั้งหมด ไม่รวมงานที่ยกเลิกและไอเดีย")}><div class="lab">ความคืบหน้า · ${scopeLabel()}</div>
 <div class="big">${pct}%</div>
 <div class="meta"><span>เสร็จแล้ว ${done} งาน</span><span>เหลืออีก ${A.length-done} งาน</span></div>
 <div class="prog"><i style="width:${pct}%"></i></div></div>
@@ -1515,14 +1526,14 @@ ${scope==="month"?`<select id="budMonth" style="border:0;background:var(--card);
 </div></div>
 ${budBanner(y)}
 <div class="dash">
-<div class="card hero span2"${tipAttr("ใช้ไปแล้ว "+rawPct+"% ของงบ","งบตั้งไว้|"+baht(B)+" ฿","ใช้จริง|"+baht(A)+" ฿",(B-A>=0?"คงเหลือ|":"เกินงบ|")+baht(Math.abs(B-A))+" ฿",cut>=0&&ytdB?"สะสมถึง "+MTHFULL[cut]+"|ใช้ "+baht(ytdA)+" จากแผน "+baht(ytdB):"","จำนวนหมวด GL ที่มีงบ|"+keys.length)}><div class="lab">ใช้ไปแล้วจาก${scope==="month"?"งบเดือน"+MTHFULL[m]+" "+(y+543):"งบทั้งปี "+(y+543)} ${heroTag}</div>
+<div class="card hero span2" ${regList("bdExpH","รายจ่าย · ตามช่วงที่เลือก",tx.filter(x=>x.kind!=="income").sort((a,b)=>(b.date||"")<(a.date||"")?-1:1).map(dlTx))}${tipAttr("ใช้ไปแล้ว "+rawPct+"% ของงบ","งบตั้งไว้|"+baht(B)+" ฿","ใช้จริง|"+baht(A)+" ฿",(B-A>=0?"คงเหลือ|":"เกินงบ|")+baht(Math.abs(B-A))+" ฿",cut>=0&&ytdB?"สะสมถึง "+MTHFULL[cut]+"|ใช้ "+baht(ytdA)+" จากแผน "+baht(ytdB):"","จำนวนหมวด GL ที่มีงบ|"+keys.length)}><div class="lab">ใช้ไปแล้วจาก${scope==="month"?"งบเดือน"+MTHFULL[m]+" "+(y+543):"งบทั้งปี "+(y+543)} ${heroTag}</div>
 <div class="big">${rawPct}%</div>
 <div class="meta"><span>ใช้จริง ${baht(A)} ฿</span><span>งบตั้งไว้ ${baht(B)} ฿</span><span>${B-A>=0?"คงเหลือ "+baht(B-A):"เกินงบ "+baht(A-B)} ฿</span></div>
 ${cut>=0&&ytdB?`<div class="meta" style="margin-top:4px"><span>สะสมถึง ${MTHFULL[cut]}: แผน ${baht(ytdB)} · ใช้ ${baht(ytdA)} ฿ (${Math.round(ytdA/ytdB*100)}% ของแผนสะสม)</span></div>`:""}
 <div class="prog"><i style="width:${pct}%"></i></div></div>
-<div class="card stat"${tipAttr("รายรับ · "+(scope==="year"?"ทั้งปี":scope==="month"?MTHFULL[m]:"สัปดาห์นี้"),tx.filter(x=>x.kind==="income").length+" รายการ · รวม "+baht(inc)+" ฿",tipList(tx.filter(x=>x.kind==="income").sort((a,b)=>(+b.amount||0)-(+a.amount||0)),x=>(x.note||glLabel(x.gl))+" · "+baht(x.amount)+" ฿",6))}><div class="k"><span class="ic" style="background:var(--ok-soft);color:var(--ok)">${svg(ICON.up,16)}</span> รายรับ</div>
+<div class="card stat" ${regList("bdInc","รายรับ · ตามช่วงที่เลือก",tx.filter(x=>x.kind==="income").sort((a,b)=>(b.date||"")<(a.date||"")?-1:1).map(dlTx))}${tipAttr("รายรับ · "+(scope==="year"?"ทั้งปี":scope==="month"?MTHFULL[m]:"สัปดาห์นี้"),tx.filter(x=>x.kind==="income").length+" รายการ · รวม "+baht(inc)+" ฿",tipList(tx.filter(x=>x.kind==="income").sort((a,b)=>(+b.amount||0)-(+a.amount||0)),x=>(x.note||glLabel(x.gl))+" · "+baht(x.amount)+" ฿",6))}><div class="k"><span class="ic" style="background:var(--ok-soft);color:var(--ok)">${svg(ICON.up,16)}</span> รายรับ</div>
 <div class="v" style="color:var(--ok)">${baht(inc)}</div><div class="d">${scope==="year"?"ทั้งปี":scope==="month"?MTHFULL[m]:"สัปดาห์นี้"}</div></div>
-<div class="card stat"${tipAttr("รายจ่าย · "+(scope==="year"?"ทั้งปี":scope==="month"?MTHFULL[m]:"สัปดาห์นี้"),tx.filter(x=>x.kind!=="income").length+" รายการ · รวม "+baht(exp)+" ฿",tipList(tx.filter(x=>x.kind!=="income").sort((a,b)=>(+b.amount||0)-(+a.amount||0)),x=>(x.note||glLabel(x.gl))+" · "+baht(x.amount)+" ฿",6),"สุทธิ (รับ−จ่าย)|"+(inc-exp<0?"−":"")+baht(Math.abs(inc-exp))+" ฿")}><div class="k"><span class="ic">${svg(ICON.down,16)}</span> รายจ่าย</div>
+<div class="card stat" ${regList("bdExp","รายจ่าย · ตามช่วงที่เลือก",tx.filter(x=>x.kind!=="income").sort((a,b)=>(b.date||"")<(a.date||"")?-1:1).map(dlTx))}${tipAttr("รายจ่าย · "+(scope==="year"?"ทั้งปี":scope==="month"?MTHFULL[m]:"สัปดาห์นี้"),tx.filter(x=>x.kind!=="income").length+" รายการ · รวม "+baht(exp)+" ฿",tipList(tx.filter(x=>x.kind!=="income").sort((a,b)=>(+b.amount||0)-(+a.amount||0)),x=>(x.note||glLabel(x.gl))+" · "+baht(x.amount)+" ฿",6),"สุทธิ (รับ−จ่าย)|"+(inc-exp<0?"−":"")+baht(Math.abs(inc-exp))+" ฿")}><div class="k"><span class="ic">${svg(ICON.down,16)}</span> รายจ่าย</div>
 <div class="v">${baht(exp)}</div><div class="d">สุทธิ ${baht(inc-exp)} ฿</div></div>
 <div class="card span2"><h2>รายรับ – รายจ่ายรายเดือน <small>ปี ${y+543}</small></h2>
 ${dualBars(monthsInc,monthsExp,MTH,new Date().getMonth(),"รายรับ","รายจ่าย","var(--ok)","var(--accent-2)",incTip,"สุทธิ")}
@@ -1630,12 +1641,12 @@ return `<div class="head"><div><h1>รายงานผู้บริหาร
 <div class="toolbar noprint">${yearSel("yrSelB")}</div>
 <div class="printhead">LeKise Group · HR — รายงานผู้บริหาร ปี ${y+543} · ข้อมูล ณ ${today.getDate()} ${MTHFULL[today.getMonth()]} ${today.getFullYear()+543}</div>
 <div class="dash">
-<div class="card hero span2"${tipAttr("ความคืบหน้างานปี "+(y+543)+" · "+pct+"%","เสร็จสิ้น|"+D.done+" งาน","ยังไม่เสร็จ|"+(D.A.length-D.done)+" งาน","เลยกำหนดแล้ว|"+D.late.length+" งาน",tipList(D.late,t=>t.title,4),"คิดจากงานเสร็จ ÷ งานทั้งปี ไม่รวมยกเลิก/ไอเดีย")}><div class="lab">ความคืบหน้างานปี ${y+543}</div><div class="big">${pct}%</div>
+<div class="card hero span2" ${jump("all")}${tipAttr("ความคืบหน้างานปี "+(y+543)+" · "+pct+"%","เสร็จสิ้น|"+D.done+" งาน","ยังไม่เสร็จ|"+(D.A.length-D.done)+" งาน","เลยกำหนดแล้ว|"+D.late.length+" งาน",tipList(D.late,t=>t.title,4),"คิดจากงานเสร็จ ÷ งานทั้งปี ไม่รวมยกเลิก/ไอเดีย")}><div class="lab">ความคืบหน้างานปี ${y+543}</div><div class="big">${pct}%</div>
 <div class="meta"><span>เสร็จ ${D.done} งาน</span><span>เหลือ ${D.A.length-D.done} งาน</span><span>เลยกำหนด ${D.late.length}</span></div>
 <div class="prog"><i style="width:${pct}%"></i></div></div>
-<div class="card stat"${tipAttr("งบใช้ไป ปี "+(y+543)+" · "+(D.B?bp+"%":"—"),"งบตั้งไว้|"+baht(D.B)+" ฿","ใช้จริง|"+baht(D.Ac)+" ฿",(D.B-D.Ac>=0?"คงเหลือ|":"เกินงบ|")+baht(Math.abs(D.B-D.Ac))+" ฿","หมวด GL ที่มีงบ/ใช้จริง|"+D.gl.length,D.alerts&&D.alerts.over.length?"เกินงบ "+D.alerts.over.length+" หมวด":"")}><div class="k"><span class="ic">${svg(ICON.budget,16)}</span> งบใช้ไป</div>
+<div class="card stat" ${jump("budget")}${tipAttr("งบใช้ไป ปี "+(y+543)+" · "+(D.B?bp+"%":"—"),"งบตั้งไว้|"+baht(D.B)+" ฿","ใช้จริง|"+baht(D.Ac)+" ฿",(D.B-D.Ac>=0?"คงเหลือ|":"เกินงบ|")+baht(Math.abs(D.B-D.Ac))+" ฿","หมวด GL ที่มีงบ/ใช้จริง|"+D.gl.length,D.alerts&&D.alerts.over.length?"เกินงบ "+D.alerts.over.length+" หมวด":"")}><div class="k"><span class="ic">${svg(ICON.budget,16)}</span> งบใช้ไป</div>
 <div class="v"${bp>=100?' style="color:var(--over)"':""}>${D.B?bp+"%":"—"}</div><div class="d">${baht(D.Ac)} จาก ${baht(D.B)} ฿</div></div>
-<div class="card stat"${tipAttr("อบรมปี "+(y+543),"รุ่นทั้งหมด|"+D.trainN.n,"จัดแล้ว (เสร็จสิ้น)|"+D.trainN.done+" รุ่น","ผู้เข้าอบรมรวม|"+baht(D.trainN.pax)+" คน","ชั่วโมงอบรมรวม (ชม.×คน)|"+baht(D.trainN.hrs),"ค่าใช้จ่าย (ใช้จริง หรืองบถ้ายังไม่มี)|"+baht(D.trainN.cost)+" ฿")}><div class="k"><span class="ic">${svg(ICON.train,16)}</span> อบรมปีนี้</div>
+<div class="card stat" ${jump("train")}${tipAttr("อบรมปี "+(y+543),"รุ่นทั้งหมด|"+D.trainN.n,"จัดแล้ว (เสร็จสิ้น)|"+D.trainN.done+" รุ่น","ผู้เข้าอบรมรวม|"+baht(D.trainN.pax)+" คน","ชั่วโมงอบรมรวม (ชม.×คน)|"+baht(D.trainN.hrs),"ค่าใช้จ่าย (ใช้จริง หรืองบถ้ายังไม่มี)|"+baht(D.trainN.cost)+" ฿")}><div class="k"><span class="ic">${svg(ICON.train,16)}</span> อบรมปีนี้</div>
 <div class="v">${D.trainN.n}</div><div class="d">จัดแล้ว ${D.trainN.done} รุ่น · ${baht(D.trainN.pax)} คน</div></div>
 <div class="card span4"><h2>ประเด็นสำคัญ <small>สรุปให้อัตโนมัติจากข้อมูล ณ วันนี้</small></h2>
 <div class="exlist">${H.map(h=>`<div class="exrow ${h.c}"><i></i><span>${h.t}</span></div>`).join("")}</div></div>
@@ -2093,12 +2104,12 @@ p:daysTo(x.p)<0?"เลย "+(-daysTo(x.p))+" วัน":"วันนี้",pc
 t1:x.t.title,t2:`ประชุม ${x.d.getDate()} ${MTH[x.d.getMonth()]}${x.t.prepNote?" · "+x.t.prepNote:""}`,
 d:`${x.p.getDate()}<br>${MTH[x.p.getMonth()]}`,c:"var(--run-soft)",ic:"var(--run)",p:"อีก "+daysTo(x.p)+" วัน",pc:"s-run"})))}>${svg(ICON.clock,19)} ใกล้ถึงวันเตรียมข้อมูล <b>${prepSoon.length}</b> การประชุมใน 7 วัน</div>`:"")+
 `<div class="dash">
-<div class="card hero span2"${tipAttr("การประชุม · "+scopeLabel()+" · "+scoped.length+" รายการ","ประชุมประจำ (เกิดซ้ำ)|"+routine.length+" รายการ","ประชุมเฉพาะกิจ (วันเดียว)|"+oneoff.length+" รายการ","ยกเลิกแล้ว|"+scoped.filter(t=>t.status===STATUS_CANCEL).length)}><div class="lab">การประชุม · ${scopeLabel()}</div>
+<div class="card hero span2" ${regList("mtAll","การประชุม · "+scopeLabel(),dlSort(scoped).map(t=>dlT(t,[rruleText(t)||"",t.place||"",t.attendees||""].filter(Boolean).join(" · "))))}${tipAttr("การประชุม · "+scopeLabel()+" · "+scoped.length+" รายการ","ประชุมประจำ (เกิดซ้ำ)|"+routine.length+" รายการ","ประชุมเฉพาะกิจ (วันเดียว)|"+oneoff.length+" รายการ","ยกเลิกแล้ว|"+scoped.filter(t=>t.status===STATUS_CANCEL).length)}><div class="lab">การประชุม · ${scopeLabel()}</div>
 <div class="big">${scoped.length}</div>
 <div class="meta"><span>ประชุมประจำ ${routine.length} รายการ</span><span>เฉพาะกิจ ${oneoff.length} รายการ</span></div></div>
-<div class="card stat"${tipAttr("ต้องเตรียมข้อมูลก่อนประชุม · "+prep.length+" รายการ",prepNow.length?"ถึงกำหนดเตรียมแล้ว|"+prepNow.length:"ยังไม่ถึงกำหนดเตรียม",tipList(prep,x=>x.t.title+" · เริ่มเตรียม "+fmtDate(isoOf(x.p)),6))}><div class="k"><span class="ic">${svg(ICON.clock,16)}</span> ต้องเตรียมข้อมูล</div>
+<div class="card stat"  ${regList("mtPrep","ต้องเตรียมข้อมูลก่อนประชุม",prep.map(x=>Object.assign(dlT(x.t,"เริ่มเตรียม "+fmtDate(isoOf(x.p))+" · ประชุม "+fmtDate(isoOf(x.d))+(x.t.prepNote?" · "+x.t.prepNote:"")),{d:dlDay(x.p)})))}${tipAttr("ต้องเตรียมข้อมูลก่อนประชุม · "+prep.length+" รายการ",prepNow.length?"ถึงกำหนดเตรียมแล้ว|"+prepNow.length:"ยังไม่ถึงกำหนดเตรียม",tipList(prep,x=>x.t.title+" · เริ่มเตรียม "+fmtDate(isoOf(x.p)),6))}><div class="k"><span class="ic">${svg(ICON.clock,16)}</span> ต้องเตรียมข้อมูล</div>
 <div class="v">${prep.length}</div><div class="d">${prepNow.length?`ถึงกำหนดแล้ว ${prepNow.length}`:"ยังไม่ถึงกำหนด"}</div></div>
-<div class="card stat"${tipAttr("ประชุมใน 14 วันข้างหน้า · "+upcoming.length+" ครั้ง",tipList(upcoming,x=>fmtDate(isoOf(x.d))+" "+(tShow(x.t.time)?tShow(x.t.time)+" ":"")+x.t.title,7))}><div class="k"><span class="ic">${svg(ICON.cal,16)}</span> ใน 14 วันข้างหน้า</div>
+<div class="card stat" ${regList("mt14","ประชุม 14 วันข้างหน้า",upcoming.map(x=>Object.assign(dlT(x.t,(tShow(x.t.time)?tShow(x.t.time)+" · ":"")+(x.t.place||"")),{d:dlDay(x.d)})))}${tipAttr("ประชุมใน 14 วันข้างหน้า · "+upcoming.length+" ครั้ง",tipList(upcoming,x=>fmtDate(isoOf(x.d))+" "+(tShow(x.t.time)?tShow(x.t.time)+" ":"")+x.t.title,7))}><div class="k"><span class="ic">${svg(ICON.cal,16)}</span> ใน 14 วันข้างหน้า</div>
 <div class="v">${upcoming.length}</div><div class="d">ครั้งถัดไป ${upcoming[0]?upcoming[0].d.getDate()+" "+MTH[upcoming[0].d.getMonth()]:"—"}</div></div>
 <div class="card span2"><h2>ต้องเตรียมข้อมูลก่อนประชุม <small>เรียงตามวันที่ต้องเริ่มเตรียม</small></h2>
 <div class="list">${prep.slice(0,10).map(prepRow).join("")||`<div class="empty">ยังไม่มีการประชุมที่ตั้งวันเตรียมข้อมูลไว้ — เปิดการประชุมแล้วใส่ “เตรียมล่วงหน้า (วัน)”</div>`}</div></div>
@@ -2352,13 +2363,13 @@ t1:t.title,t2:`${crsCodeOf(t)?crsCodeOf(t)+(t.batch?" "+t.batch:"")+" · ":""}${
 d:d?`${d.getDate()}<br>${MTH[d.getMonth()]}`:"—",c:"var(--over-soft)",ic:"var(--over)",
 p:d?"เลย "+(-daysTo(d))+" วัน":"—",pc:"s-over"};}))}>${svg(ICON.bell,19)} อบรมตามกฎหมาย ${lawLate.length} หลักสูตรเลยกำหนดแล้วและยังไม่ปิดงาน</div>`:"")+
 `<div class="dash">
-<div class="card hero span2"${tipAttr("หลักสูตร · "+scopeLabel()+" · "+nCourse+" หลักสูตร","รุ่นทั้งหมด (ไม่รวมยกเลิก)|"+live.length+" รุ่น","ปิดงานแล้ว|"+done+" รุ่น ("+(live.length?Math.round(done/live.length*100):0)+"%)","คงเหลือ|"+(live.length-done)+" รุ่น",cancel?"ยกเลิก|"+cancel+" รุ่น (ไม่นับในตัวเลข)":"",lawLate.length?"อบรมตามกฎหมายที่เลยกำหนด|"+lawLate.length+" รุ่น":"","รอยื่นกรมพัฒนาฯ|"+waiting.length+" · ยื่นแล้ว "+sent.length+" · อนุมัติ "+okd.length+" · ไม่ผ่าน "+bad.length)}><div class="lab">หลักสูตร · ${scopeLabel()}</div>
+<div class="card hero span2" ${regList("trAll","หลักสูตร / รุ่นอบรม · "+scopeLabel(),dlSort(live).map(t=>dlT(t,[t.batch?"รุ่น "+t.batch:"",(+t.pax||0)+" คน",t.vendor||""].filter(Boolean).join(" · "))))}${tipAttr("หลักสูตร · "+scopeLabel()+" · "+nCourse+" หลักสูตร","รุ่นทั้งหมด (ไม่รวมยกเลิก)|"+live.length+" รุ่น","ปิดงานแล้ว|"+done+" รุ่น ("+(live.length?Math.round(done/live.length*100):0)+"%)","คงเหลือ|"+(live.length-done)+" รุ่น",cancel?"ยกเลิก|"+cancel+" รุ่น (ไม่นับในตัวเลข)":"",lawLate.length?"อบรมตามกฎหมายที่เลยกำหนด|"+lawLate.length+" รุ่น":"","รอยื่นกรมพัฒนาฯ|"+waiting.length+" · ยื่นแล้ว "+sent.length+" · อนุมัติ "+okd.length+" · ไม่ผ่าน "+bad.length)}><div class="lab">หลักสูตร · ${scopeLabel()}</div>
 <div class="big">${nCourse}</div>
 <div class="meta"><span>${live.length} รุ่น</span><span>ปิดงานแล้ว ${done}</span><span>คงเหลือ ${live.length-done}</span>${cancel?`<span>ยกเลิก ${cancel}</span>`:""}</div>
 <div class="prog"${tipAttr("ปิดงานแล้ว "+done+" จาก "+live.length+" รุ่น ("+(live.length?Math.round(done/live.length*100):0)+"%)",tipList(live.filter(t=>t.status!==STATUS_DONE),trLine,6))}><i style="width:${live.length?Math.round(done/live.length*100):0}%"></i></div></div>
-<div class="card stat"${tipAttr("ผู้เข้าอบรม · "+baht(pax)+" คน","คน-ชั่วโมงรวม|"+baht(Math.round(hrs)),"เฉลี่ยต่อรุ่น|"+(live.length?Math.round(pax/live.length*10)/10:0)+" คน",tipList(live.filter(t=>+t.pax).sort((a,b)=>(+b.pax)-(+a.pax)),trLine,6))}><div class="k"><span class="ic">${svg(ICON.train,16)}</span> ผู้เข้าอบรม</div>
+<div class="card stat" ${regList("trPax","ผู้เข้าอบรม · เรียงตามจำนวนคน",live.filter(t=>+t.pax).sort((a,b)=>(+b.pax||0)-(+a.pax||0)).map(t=>dlT(t,(+t.pax)+" คน"+(hoursOf(t)?" · "+hoursOf(t)+" ชม.":""))))}${tipAttr("ผู้เข้าอบรม · "+baht(pax)+" คน","คน-ชั่วโมงรวม|"+baht(Math.round(hrs)),"เฉลี่ยต่อรุ่น|"+(live.length?Math.round(pax/live.length*10)/10:0)+" คน",tipList(live.filter(t=>+t.pax).sort((a,b)=>(+b.pax)-(+a.pax)),trLine,6))}><div class="k"><span class="ic">${svg(ICON.train,16)}</span> ผู้เข้าอบรม</div>
 <div class="v">${baht(pax)}</div><div class="d">รวม ${baht(Math.round(hrs))} คน-ชั่วโมง</div></div>
-<div class="card stat"${tipAttr("ค่าอบรมต่อหัว · "+(pax?baht(Math.round(cost/pax))+" ฿":"—"),"ค่าใช้จ่ายรวม|"+baht(cost)+" ฿","ผู้เข้าอบรม|"+baht(pax)+" คน","คิดจากยอดจ่ายจริง ถ้ายังไม่มีใช้งบที่ตั้งไว้",tipList(live.filter(t=>(+t.actual||0)||budgetOf(t)).sort((a,b)=>((+b.actual||0)||budgetOf(b))-((+a.actual||0)||budgetOf(a))),t=>trLine(t)+" · "+baht((+t.actual||0)||budgetOf(t))+" ฿",5))}><div class="k"><span class="ic">${svg(ICON.budget,16)}</span> ค่าอบรมต่อหัว</div>
+<div class="card stat" ${regList("trCost","ค่าอบรม · เรียงจากมากไปน้อย",live.filter(t=>actOf(t)||budgetOf(t)).sort((a,b)=>(actOf(b)||budgetOf(b))-(actOf(a)||budgetOf(a))).map(t=>{ const c=actOf(t)||budgetOf(t); return dlT(t,baht(c)+" ฿"+(+t.pax?" · "+baht(Math.round(c/t.pax))+" ฿/คน":"")); }))}${tipAttr("ค่าอบรมต่อหัว · "+(pax?baht(Math.round(cost/pax))+" ฿":"—"),"ค่าใช้จ่ายรวม|"+baht(cost)+" ฿","ผู้เข้าอบรม|"+baht(pax)+" คน","คิดจากยอดจ่ายจริง ถ้ายังไม่มีใช้งบที่ตั้งไว้",tipList(live.filter(t=>(+t.actual||0)||budgetOf(t)).sort((a,b)=>((+b.actual||0)||budgetOf(b))-((+a.actual||0)||budgetOf(a))),t=>trLine(t)+" · "+baht((+t.actual||0)||budgetOf(t))+" ฿",5))}><div class="k"><span class="ic">${svg(ICON.budget,16)}</span> ค่าอบรมต่อหัว</div>
 <div class="v">${pax?baht(Math.round(cost/pax)):"—"}</div><div class="d">ค่าใช้จ่ายรวม ${baht(cost)} ฿</div></div>
 <div class="card span2"><h2>หมวดทักษะ <small>ดึงจากทะเบียนหลักสูตรถ้าไม่ได้กรอกในงาน</small></h2>
 <div class="donutwrap">
@@ -2440,13 +2451,13 @@ d:d?`${d.getDate()}<br>${MTH[d.getMonth()]}`:"—",c:"var(--over-soft)",ic:"var(
 t1:L.title,t2:`${(L.comps||[]).map(cLabel).join(", ")||"ไม่ระบุบริษัท"}${L.person?" · "+L.person:""}`,
 d:d?`${d.getDate()}<br>${MTH[d.getMonth()]}`:"—",c:"var(--run-soft)",ic:"var(--run)",p:legalState(L).t,pc:"s-run"};}))}>${svg(ICON.clock,19)} ถึงช่วงแจ้งเตือนล่วงหน้า <b>${soon.length}</b> รายการ</div>`:"")+
 `<div class="dash">
-<div class="card hero span2"${tipAttr("รายการที่ต้องดูแล · "+legal.length,"เรียบร้อย|"+legal.filter(L=>st(L).k==="ok").length,"เกินกำหนด|"+late.length,"ถึงช่วงแจ้งเตือน|"+soon.length,"ยังไม่มีผู้รับผิดชอบ/ข้อมูล|"+noP.length)}><div class="lab">รายการที่ต้องดูแล</div>
+<div class="card hero span2" ${regList("lgAll","กฎหมาย & ใบรับรอง · ทั้งหมด",legal.slice().sort((a,b)=>{const A=legalDue(a),B=legalDue(b);return (A?A.getTime():9e15)-(B?B.getTime():9e15);}).map(dlLg))}${tipAttr("รายการที่ต้องดูแล · "+legal.length,"เรียบร้อย|"+legal.filter(L=>st(L).k==="ok").length,"เกินกำหนด|"+late.length,"ถึงช่วงแจ้งเตือน|"+soon.length,"ยังไม่มีผู้รับผิดชอบ/ข้อมูล|"+noP.length)}><div class="lab">รายการที่ต้องดูแล</div>
 <div class="big">${legal.length}</div>
 <div class="meta"><span>เรียบร้อย ${legal.filter(L=>st(L).k==="ok").length}</span><span>ต้องจัดการ ${late.length+soon.length+noP.length}</span></div>
 <div class="prog"${tipAttr("เรียบร้อย "+legal.filter(L=>st(L).k==="ok").length+" จาก "+legal.length+" รายการ ("+(legal.length?Math.round(legal.filter(L=>st(L).k==="ok").length/legal.length*100):0)+"%)","ที่ยังไม่เรียบร้อย:",tipList(legal.filter(L=>st(L).k!=="ok"),L=>L.title+" · "+st(L).t,6))}><i style="width:${legal.length?Math.round(legal.filter(L=>st(L).k==="ok").length/legal.length*100):0}%"></i></div></div>
-<div class="card stat"${tipAttr("เกินกำหนด · "+late.length+" รายการ",tipList(late,L=>L.title+(legalDue(L)?" · ครบ "+fmtDate(legalDue(L)):""),7),"ถึงช่วงแจ้งเตือน|"+soon.length+" รายการ",tipList(soon,L=>L.title+(legalDue(L)?" · ครบ "+fmtDate(legalDue(L)):""),4))}><div class="k"><span class="ic" style="background:var(--over-soft);color:var(--over)">${svg(ICON.bell,16)}</span> เกินกำหนด</div>
+<div class="card stat" ${regList("lgLS","เกินกำหนด + ถึงช่วงแจ้งเตือน",[...late,...soon].map(dlLg))}${tipAttr("เกินกำหนด · "+late.length+" รายการ",tipList(late,L=>L.title+(legalDue(L)?" · ครบ "+fmtDate(legalDue(L)):""),7),"ถึงช่วงแจ้งเตือน|"+soon.length+" รายการ",tipList(soon,L=>L.title+(legalDue(L)?" · ครบ "+fmtDate(legalDue(L)):""),4))}><div class="k"><span class="ic" style="background:var(--over-soft);color:var(--over)">${svg(ICON.bell,16)}</span> เกินกำหนด</div>
 <div class="v" style="color:${late.length?"var(--over)":"inherit"}">${late.length}</div><div class="d">ใกล้ครบอีก ${soon.length} รายการ</div></div>
-<div class="card stat"${tipAttr("ยังไม่มีผู้รับผิดชอบ · "+noP.length+" จาก "+legal.length+" รายการ",tipList(noP,L=>L.title+((L.comps||[]).length?" · "+(L.comps||[]).map(cLabel).join(", "):""),8))}><div class="k"><span class="ic">${svg(ICON.meet,16)}</span> ยังไม่มีผู้รับผิดชอบ</div>
+<div class="card stat" ${regList("lgNoP","ยังไม่มีผู้รับผิดชอบ / ยังไม่ระบุวันครบกำหนด",noP.map(dlLg))}${tipAttr("ยังไม่มีผู้รับผิดชอบ · "+noP.length+" จาก "+legal.length+" รายการ",tipList(noP,L=>L.title+((L.comps||[]).length?" · "+(L.comps||[]).map(cLabel).join(", "):""),8))}><div class="k"><span class="ic">${svg(ICON.meet,16)}</span> ยังไม่มีผู้รับผิดชอบ</div>
 <div class="v">${noP.length}</div><div class="d">จาก ${legal.length} รายการ</div></div>
 <div class="card span4">
 <div class="toolbar">${pqBox("ค้นหารายการกฎหมาย / ผู้รับผิดชอบ")}
@@ -2559,11 +2570,11 @@ return header("Index Online","ทะเบียนเอกสารและ�
 `<div class="head" style="margin-top:-6px"><div></div>
 <button class="btn addbtn" id="addIdx">${svg('<path d="M12 5v14M5 12h14"/>',18)}<span>เพิ่มรายการ</span></button></div>
 <div class="dash">
-<div class="card hero span2"${tipAttr("ทะเบียนทั้งหมด · "+idx.length+" รายการ",...IDXSTATUS.map(k=>k+"|"+idx.filter(x=>(x.status||"ใช้งานอยู่")===k).length),"หมวดหมู่|"+cats.length,...cats.slice(0,8).map(c=>c+"|"+idx.filter(x=>(x.group||"").trim()===c).length+" รายการ"))}><div class="lab">ทะเบียนทั้งหมด</div><div class="big">${idx.length}</div>
+<div class="card hero span2" ${regList("ixAll","Index Online · ทั้งหมด",idx.map(dlIx))}${tipAttr("ทะเบียนทั้งหมด · "+idx.length+" รายการ",...IDXSTATUS.map(k=>k+"|"+idx.filter(x=>(x.status||"ใช้งานอยู่")===k).length),"หมวดหมู่|"+cats.length,...cats.slice(0,8).map(c=>c+"|"+idx.filter(x=>(x.group||"").trim()===c).length+" รายการ"))}><div class="lab">ทะเบียนทั้งหมด</div><div class="big">${idx.length}</div>
 <div class="meta"><span>ใช้งานอยู่ ${active}</span><span>${cats.length} หมวดหมู่</span></div></div>
-<div class="card stat"${tipAttr("มีลิงก์แล้ว · "+idx.filter(x=>x.url).length+" จาก "+idx.length+" รายการ","ยังไม่มีลิงก์:",tipList(idx.filter(x=>!x.url),x=>x.title,7))}><div class="k"><span class="ic">${svg(ICON.link,16)}</span> มีลิงก์แล้ว</div>
+<div class="card stat" ${regList("ixUrl","มีลิงก์แล้ว",idx.filter(x=>x.url).map(dlIx))}${tipAttr("มีลิงก์แล้ว · "+idx.filter(x=>x.url).length+" จาก "+idx.length+" รายการ","ยังไม่มีลิงก์:",tipList(idx.filter(x=>!x.url),x=>x.title,7))}><div class="k"><span class="ic">${svg(ICON.link,16)}</span> มีลิงก์แล้ว</div>
 <div class="v">${idx.filter(x=>x.url).length}</div><div class="d">จาก ${idx.length} รายการ · ที่เหลือใส่ลิงก์เพิ่มได้</div></div>
-<div class="card stat"${tipAttr("ผู้ดูแล · "+[...new Set(idx.map(x=>(x.owner||"").trim()).filter(Boolean))].length+" คน",...[...new Set(idx.map(x=>(x.owner||"").trim()).filter(Boolean))].slice(0,8).map(o=>o+"|"+idx.filter(x=>(x.owner||"").trim()===o).length+" รายการ"))}><div class="k"><span class="ic">${svg(ICON.meet,16)}</span> ผู้ดูแล</div>
+<div class="card stat" ${regList("ixOwn","เรียงตามผู้ดูแล",idx.slice().sort((a,b)=>(a.owner||"ฮ").localeCompare(b.owner||"ฮ","th")).map(dlIx))}${tipAttr("ผู้ดูแล · "+[...new Set(idx.map(x=>(x.owner||"").trim()).filter(Boolean))].length+" คน",...[...new Set(idx.map(x=>(x.owner||"").trim()).filter(Boolean))].slice(0,8).map(o=>o+"|"+idx.filter(x=>(x.owner||"").trim()===o).length+" รายการ"))}><div class="k"><span class="ic">${svg(ICON.meet,16)}</span> ผู้ดูแล</div>
 <div class="v">${[...new Set(idx.map(x=>(x.owner||"").trim()).filter(Boolean))].length}</div><div class="d">คน</div></div>
 ${ixQuick(favs,sortOn)}
 <div class="card span4">
@@ -2699,11 +2710,11 @@ return header("บันทึก & ไอเดีย","บันทึกก�
 <button class="btn ghost" id="addInk" title="สมุดเขียนมือ ใช้ Apple Pencil วาด/เขียนได้ ส่งออก PDF ลง Google Drive">${svg('<path d="M4 20l1-4L17 4l3 3L8 19z"/><path d="M14 7l3 3"/>',18)}<span>สมุดเขียนมือ</span></button>
 <button class="btn addbtn" id="addNote">${svg('<path d="M12 5v14M5 12h14"/>',18)}<span>เขียนบันทึก</span></button></span></div>
 <div class="dash">
-<div class="card hero span2"${tipAttr("บันทึกทั้งหมด · "+notes.length+" รายการ",...NOTEKIND.map(k=>k+"|"+cnt(k)+" รายการ"),"ปักหมุด|"+notes.filter(n=>n.pin).length)}><div class="lab">บันทึกทั้งหมด</div><div class="big">${notes.length}</div>
+<div class="card hero span2" ${regList("ntAll","บันทึกทั้งหมด (ล่าสุดก่อน)",notes.slice().sort((a,b)=>(b.date||"")<(a.date||"")?-1:1).slice(0,300).map(dlNt))}${tipAttr("บันทึกทั้งหมด · "+notes.length+" รายการ",...NOTEKIND.map(k=>k+"|"+cnt(k)+" รายการ"),"ปักหมุด|"+notes.filter(n=>n.pin).length)}><div class="lab">บันทึกทั้งหมด</div><div class="big">${notes.length}</div>
 <div class="meta">${NOTEKIND_ALL().map(k=>`<span>${k} ${cnt(k)}</span>`).join("")}</div></div>
-<div class="card stat"${tipAttr("ปักหมุดไว้ · "+notes.filter(n=>n.pin).length+" รายการ",tipList(notes.filter(n=>n.pin),n=>n.title||"(ไม่มีชื่อ)",7))}><div class="k"><span class="ic">${svg(ICON.bell,16)}</span> ปักหมุดไว้</div>
+<div class="card stat" ${regList("ntPin","บันทึกที่ปักหมุดไว้",notes.filter(n=>n.pin).sort((a,b)=>(b.date||"")<(a.date||"")?-1:1).map(dlNt))}${tipAttr("ปักหมุดไว้ · "+notes.filter(n=>n.pin).length+" รายการ",tipList(notes.filter(n=>n.pin),n=>n.title||"(ไม่มีชื่อ)",7))}><div class="k"><span class="ic">${svg(ICON.bell,16)}</span> ปักหมุดไว้</div>
 <div class="v">${notes.filter(n=>n.pin).length}</div><div class="d">ขึ้นบนสุดเสมอ</div></div>
-<div class="card stat"${tipAttr("บันทึกล่าสุด",tipList(notes.slice().sort((a,b)=>(b.date||"")<(a.date||"")?-1:1),n=>(n.date||"—")+" · "+(n.title||"(ไม่มีชื่อ)"),5))}><div class="k"><span class="ic">${svg(ICON.clock,16)}</span> บันทึกล่าสุด</div>
+<div class="card stat" ${regList("ntNew","บันทึกล่าสุด",notes.slice().sort((a,b)=>((b.opened||b.date||"")<(a.opened||a.date||""))?-1:1).slice(0,20).map(dlNt))}${tipAttr("บันทึกล่าสุด",tipList(notes.slice().sort((a,b)=>(b.date||"")<(a.date||"")?-1:1),n=>(n.date||"—")+" · "+(n.title||"(ไม่มีชื่อ)"),5))}><div class="k"><span class="ic">${svg(ICON.clock,16)}</span> บันทึกล่าสุด</div>
 <div class="v" style="font-size:17px">${notes.length?esc((notes.slice().sort((a,b)=>(b.date||"")<(a.date||"")?-1:1)[0].date||"—")):"—"}</div><div class="d">วันที่ล่าสุด</div></div>
 <div class="card span4">
 ${noteFolderBar()}
@@ -5426,12 +5437,12 @@ function projView(){
 <div class="ph-grid">${shown.map(x=>phCard(x.t,x.r)).join("")||`<div class="card"><div class="empty">ไม่มีโปรเจคในกลุ่มนี้</div></div>`}</div>`;
  return header("Project Hub",open.length+" โปรเจคที่กำลังทำ",false).replace(/<\/div>\s*$/,`<div class="ph-hb"><button class="btn ghost" id="phSum">${svg(ICON.ai,17)}<span>สรุปผู้บริหาร</span></button><button class="btn addbtn" id="phNew">${svg('<path d="M12 5v14M5 12h14"/>',18)}<span>เพิ่มโปรเจค</span></button></div></div>`)+
 `<div class="ph-stat">
-<div class="ph-s"><b>${avg}%</b><span>ความคืบหน้าเฉลี่ย</span></div>
-<div class="ph-s"><b style="color:var(--over)">${cnt("r")}</b><span>ต้องช่วย</span></div>
-<div class="ph-s"><b style="color:#d99a14">${cnt("y")}</b><span>เฝ้าระวัง</span></div>
-<div class="ph-s"><b style="color:var(--ok)">${cnt("g")}</b><span>ตามแผน</span></div>
-<div class="ph-s"><b>${kall.length?kok+"/"+kall.length:"—"}</b><span>KPI ถึงเป้า</span></div>
-<div class="ph-s"><b${stale?` style="color:var(--over)"`:""}>${stale}</b><span>ไม่อัปเดตเกิน 7 วัน</span></div></div>
+<div class="ph-s" data-phgo="all" title="ดูโปรเจคที่กำลังทำทั้งหมด"><b>${avg}%</b><span>ความคืบหน้าเฉลี่ย</span></div>
+<div class="ph-s" data-phgo="r" title="ดูโปรเจคที่ต้องช่วย"><b style="color:var(--over)">${cnt("r")}</b><span>ต้องช่วย</span></div>
+<div class="ph-s" data-phgo="y" title="ดูโปรเจคที่เฝ้าระวัง"><b style="color:#d99a14">${cnt("y")}</b><span>เฝ้าระวัง</span></div>
+<div class="ph-s" data-phgo="g" title="ดูโปรเจคที่ตามแผน"><b style="color:var(--ok)">${cnt("g")}</b><span>ตามแผน</span></div>
+<div class="ph-s" data-phgo="kpim" title="เปิด KPI รายเดือน"><b>${kall.length?kok+"/"+kall.length:"—"}</b><span>KPI ถึงเป้า</span></div>
+<div class="ph-s" ${regList("phStale","โปรเจคที่ไม่อัปเดตเกิน 7 วัน",open.filter(t=>{ const a=phLogAge(t); return a===null||a>7; }).map(t=>({fn:()=>phOpen(t._id),t1:t.title,t2:(phLogAge(t)===null?"ยังไม่เคยอัปเดต":"อัปเดตล่าสุด "+phLogAge(t)+" วันก่อน")+" · ความคืบหน้า "+phProg(t)+"%",d:"📊",p:"เปิด",pc:"s-wait"})))} title="ดูโปรเจคที่ไม่อัปเดต"><b${stale?` style="color:var(--over)"`:""}>${stale}</b><span>ไม่อัปเดตเกิน 7 วัน</span></div></div>
 <div class="toolbar"><div class="seg">${tabs.map(([k,l])=>`<button data-pht="${k}" aria-pressed="${PH.tab===k}">${l}</button>`).join("")}</div></div>${body}`;
 }
 function phCard(t,r){
@@ -5633,6 +5644,7 @@ function projWire(){
  document.querySelectorAll("[data-phopen]").forEach(n=>{ n.onclick=ev=>{ ev.stopPropagation(); phOpen(n.dataset.phopen); }; n.onkeydown=ev=>{ if(ev.key==="Enter")phOpen(n.dataset.phopen); }; });
  document.querySelectorAll("[data-pht]").forEach(n=>n.onclick=()=>{ PH.tab=n.dataset.pht; render(); });
  document.querySelectorAll("[data-phf]").forEach(n=>n.onclick=()=>{ PH.flt=n.dataset.phf; render(); });
+ document.querySelectorAll("[data-phgo]").forEach(n=>{ n.style.cursor="pointer"; n.onclick=()=>{ const k=n.dataset.phgo; if(k==="kpim")PH.tab="kpim"; else{ PH.tab="cards"; PH.flt=k; } render(); const g=document.querySelector(".ph-grid,.ph-flt,#view .toolbar"); if(g)g.scrollIntoView({behavior:"smooth",block:"start"}); }; });
   if(PH.tab==="kpim")kmWire();
  if(el("phNew"))el("phNew").onclick=()=>open_(null,"proj",true);
  if(el("phSum"))el("phSum").onclick=phSummary;
@@ -10366,7 +10378,7 @@ document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closes
 function lfForm(cfg){ const S={cur:[],added:[],removed:[],saved:false,cfg};
  const dlg=el(cfg.dlg), anchor=cfg.anchor(); if(!dlg||!anchor)return S; const P=cfg.p;
  const w=document.createElement("div"); w.className="f wide lf-wrap"; w.innerHTML=`<label>${cfg.label} <small style="font-weight:400">รูปถ่าย · PDF · .cer · Word/Excel · สูงสุด 10 MB ต่อไฟล์</small></label><div id="${P}-flist" class="lf-list"></div>
- <div><button type="button" class="btn ghost sm" id="${P}-fadd">📎 แนบรูป / ไฟล์</button><input type="file" id="${P}-file" multiple hidden accept="image/*,application/pdf,.pdf,.cer,.crt,.pem,.der,.p7b,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"></div>`;
+ <div class="lf-drop"><button type="button" class="btn ghost sm" id="${P}-fadd">📎 แนบรูป / ไฟล์</button><span class="lf-dh">หรือลากไฟล์มาวางตรงนี้</span><input type="file" id="${P}-file" multiple hidden accept="image/*,application/pdf,.pdf,.cer,.crt,.pem,.der,.p7b,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"></div>`;
  anchor.parentNode.insertBefore(w,anchor.nextSibling);
  S.paint=()=>{ const box=el(P+"-flist"); if(!box)return;
   box.innerHTML=S.cur.map((f,i)=>`<div class="lf-row"><span class="lf-ic" data-lfth="${i}">${lfIcon(f)}</span><button type="button" class="lf-nm" data-lfv="${i}">${esc(f.name)}<small>${lfSize(f.size||0)}${f.at?" · แนบ "+fmtDate(f.at):""} · แตะเพื่อดู</small></button><button type="button" class="btn ghost sm" data-lfrm="${i}" aria-label="ลบไฟล์" title="ลบไฟล์นี้">✕</button></div>`).join("")||`<div class="hint" style="margin:0">${cfg.empty}</div>`;
@@ -10374,9 +10386,17 @@ function lfForm(cfg){ const S={cur:[],added:[],removed:[],saved:false,cfg};
  S.files=()=>S.cur.map(f=>({id:f.id,name:f.name,type:f.type,size:f.size,n:f.n,at:f.at}));
  S.reset=list=>{ S.cur=[...(list||[])]; S.added=[]; S.removed=[]; S.saved=false; S.paint(); };
  el(P+"-fadd").onclick=()=>el(P+"-file").click();
- el(P+"-file").addEventListener("change",async e=>{ const fs=[...e.target.files]; e.target.value=""; const bt=el(P+"-fadd"); bt.disabled=true;
+ el(P+"-file").addEventListener("change",async e=>{ const fs=[...e.target.files]; e.target.value="";
+  await S.add(fs); });
+ S.add=async fs=>{ const bt=el(P+"-fadd"); bt.disabled=true; w.classList.add("lf-busy");
   for(const file of fs){ try{ const m=await lfUpload(file); S.cur.push(m); S.added.push(m); S.paint(); }catch(er){ tell("<b>แนบไฟล์ไม่สำเร็จ</b><div style=\"font-size:13px;margin-top:8px\">"+esc(er.message||er)+"</div>"); } }
-  bt.disabled=false; });
+  bt.disabled=false; w.classList.remove("lf-busy"); };
+ // ลากไฟล์มาวางได้ (คอมพิวเตอร์ / iPad: ลากจากแอปไฟล์ รูปภาพ อีเมล)
+ const hasF=e=>!!(e.dataTransfer&&[...(e.dataTransfer.types||[])].includes("Files"));
+ let dc=0; w.addEventListener("dragenter",e=>{ if(!hasF(e))return; e.preventDefault(); dc++; w.classList.add("lf-over"); });
+ w.addEventListener("dragover",e=>{ if(!hasF(e))return; e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect="copy"; });
+ w.addEventListener("dragleave",()=>{ dc=Math.max(0,dc-1); if(!dc)w.classList.remove("lf-over"); });
+ w.addEventListener("drop",e=>{ if(!hasF(e))return; e.preventDefault(); e.stopPropagation(); dc=0; w.classList.remove("lf-over"); const fs=[...e.dataTransfer.files]; if(fs.length)S.add(fs); });
  w.addEventListener("click",async e=>{ const v=e.target.closest("[data-lfv]"), r=e.target.closest("[data-lfrm]");
   if(v){ lfView(S.cur,+v.dataset.lfv,cfg.title()); return; }
   if(r){ const fl=S.cur[+r.dataset.lfrm]; if(!fl||!await ask("ลบไฟล์ “"+esc(fl.name)+"” ใช่ไหมคะ?<div style=\"font-size:13px;margin-top:6px;color:var(--ink-3)\">ไฟล์จะถูกลบจริงเมื่อกด บันทึก</div>","ลบไฟล์"))return;
@@ -10445,6 +10465,52 @@ function lgAlertTick(){ if(LOADING||!DB||document.hidden||!legal.length)return; 
 setTimeout(lgAlertTick,7000); setInterval(lgAlertTick,30*60000); document.addEventListener("visibilitychange",()=>{ if(!document.hidden)setTimeout(lgAlertTick,1500); });
 // ไฟล์แนบที่เพิ่งแนบ/ลบในฟอร์ม = มีการเปลี่ยนแปลง (กันปิดแล้วไฟล์หายเงียบ ๆ)
 { const _d=drDirty; drDirty=function(){ try{ const c=DR.cur; if(c&&el(c.id).open){ const S=c.id==="ndlg"?NF:c.id==="ldlg"?LF:null; if(S&&((S.added||[]).length||(S.removed||[]).length))return true; } }catch(e){} return _d.apply(this,arguments); }; }
+// ===== โฟลเดอร์ Note: ลากเรียง · เลือกสีเอง · เลือกหลายบันทึกแล้วย้ายทีเดียว (v14.14.71) =====
+const FLD_PAL=["#2f80c8","#1f5fa8","#3aa5a5","#14967f","#2e9e6b","#6aa84f","#c9a227","#e08a1e","#e0662b","#c94c4c","#d1568f","#b04fa8","#8a5cc7","#5b5fc7","#6b7a89","#8d6e63","#37474f","#0e7490"];
+// ---------- จัดการโฟลเดอร์: ลากจับ ⠿ เพื่อเรียง + จานสี ----------
+{ const _m=fldManage; fldManage=function(){ _m.apply(this,arguments); try{ fldEnhance(); }catch(e){ console.error(e); } }; }
+function fldEnhance(){ const box=el("fl-list"); if(!box)return;
+ box.querySelectorAll(".flrow").forEach(r=>{ const inp=r.querySelector("[data-flname]"); if(!inp)return; const id=inp.dataset.flname; r.dataset.fid=id;
+  const h=document.createElement("span"); h.className="fl-h"; h.textContent="⠿"; h.title="ลากขึ้น/ลงเพื่อเรียงลำดับ"; h.setAttribute("aria-hidden","true"); r.insertBefore(h,r.firstChild);
+  const c=r.querySelector("[data-flcol]"); if(c){ const f=folderOf(id); c.innerHTML=`<i class="fl-sw" style="background:${f.color}"></i>`; c.title="เลือกสี"; c.onclick=e=>{ e.preventDefault(); fldPal(c,id); }; } });
+ box.onpointerdown=fldDragStart; }
+let FDG=null;
+function fldDragStart(e){ const h=e.target.closest(".fl-h"); if(!h)return; const row=h.closest(".flrow"), f=folderOf(row.dataset.fid); if(!f)return; e.preventDefault();
+ const par=fldParentOf(f), sibs=[...el("fl-list").querySelectorAll(".flrow")].filter(r=>{ const x=folderOf(r.dataset.fid); return x&&fldParentOf(x)===par; });
+ FDG={row,f,sibs,tgt:null,after:false,y0:e.clientY}; row.classList.add("fl-drag"); try{ h.setPointerCapture(e.pointerId); }catch(er){}
+ h.onpointermove=fldDragMove; h.onpointerup=h.onpointercancel=fldDragEnd; }
+function fldDragMove(e){ if(!FDG)return; FDG.row.style.transform=`translateY(${e.clientY-FDG.y0}px)`;
+ FDG.sibs.forEach(r=>r.classList.remove("fl-ins-a","fl-ins-b")); FDG.tgt=null;
+ for(const r of FDG.sibs){ if(r===FDG.row)continue; const b=r.getBoundingClientRect(); if(e.clientY>=b.top&&e.clientY<=b.bottom){ FDG.tgt=r; FDG.after=e.clientY>b.top+b.height/2; r.classList.add(FDG.after?"fl-ins-b":"fl-ins-a"); break; } }
+ const lst=el("fl-list").closest(".dlg-b"); if(lst){ const b=lst.getBoundingClientRect(); if(e.clientY<b.top+30)lst.scrollTop-=12; else if(e.clientY>b.bottom-30)lst.scrollTop+=12; } }
+async function fldDragEnd(){ const D=FDG; FDG=null; if(!D)return; D.row.style.transform=""; D.row.classList.remove("fl-drag"); D.sibs.forEach(r=>r.classList.remove("fl-ins-a","fl-ins-b"));
+ if(!D.tgt)return; const t=folderOf(D.tgt.dataset.fid); if(!t)return; const a=noteFolders.filter(x=>x.id!==D.f.id); let k=a.indexOf(t); if(D.after)k++; a.splice(k,0,D.f); await fldSave(a); fldManage(); }
+function fldPal(btn,id){ let p=el("fl-pal"); if(p&&p.dataset.id===id){ p.remove(); return; } if(p)p.remove(); const f=folderOf(id); if(!f)return;
+ p=document.createElement("div"); p.id="fl-pal"; p.className="fl-pal"; p.dataset.id=id;
+ p.innerHTML=`<div class="fl-palh">สีโฟลเดอร์ “${esc(f.name)}”</div><div class="fl-palg">${FLD_PAL.map(c=>`<button type="button" data-pc="${c}" style="background:${c}"${c.toLowerCase()===String(f.color).toLowerCase()?' class="on"':""} aria-label="สี ${c}"></button>`).join("")}</div>
+ <label class="fl-palc">🎨 สีอื่น… <input type="color" value="${/^#[0-9a-f]{6}$/i.test(f.color)?f.color:"#2f80c8"}"></label>${fldKids(id).length?`<label class="fl-palk"><input type="checkbox" id="fl-palkid"> ใช้สีนี้กับโฟลเดอร์ย่อยด้วย</label>`:""}`;
+ el("fldlg").appendChild(p); const r=btn.getBoundingClientRect(), d=el("fldlg").getBoundingClientRect(), z=(el("fldlg").offsetWidth?d.width/el("fldlg").offsetWidth:1)||1;
+ p.style.top=((r.bottom-d.top)/z+4)+"px"; p.style.left=Math.max(8,Math.min((r.right-d.left)/z-p.offsetWidth,(d.width/z)-p.offsetWidth-8))+"px";
+ const apply=async c=>{ if(!/^#[0-9a-f]{6}$/i.test(c))return; const kids=el("fl-palkid")&&el("fl-palkid").checked?fldDesc(id):[id]; p.remove(); await fldSave(noteFolders.map(x=>kids.includes(x.id)?{...x,color:c}:x)); fldManage(); };
+ p.querySelectorAll("[data-pc]").forEach(b=>b.onclick=()=>apply(b.dataset.pc)); const ci=p.querySelector("input[type=color]"); ci.onchange=()=>apply(ci.value); }
+document.addEventListener("pointerdown",e=>{ const p=el("fl-pal"); if(p&&!e.target.closest("#fl-pal,[data-flcol]"))p.remove(); },true);
+// ---------- เลือกหลายบันทึก → ย้ายโฟลเดอร์ / ปักหมุด / เก็บเข้าคลัง ทีเดียว ----------
+const NSEL={on:false,ids:new Set()};
+{ const _b=noteFolderBar; noteFolderBar=function(){ const h=_b.apply(this,arguments); const btn=`<button type="button" class="fchip add${NSEL.on?" on":""}" id="nsel-tg">${NSEL.on?"✓ กำลังเลือก":"☑ เลือกหลายรายการ"}</button>`; const i=h.lastIndexOf("</div>"); return i>0?h.slice(0,i)+btn+h.slice(i):h+btn; }; }
+function nselBar(){ let b=el("nsel-bar"); if(!NSEL.on||view!=="note"){ if(b)b.remove(); return; }
+ if(!b){ b=document.createElement("div"); b.id="nsel-bar"; b.className="nsel-bar"; document.body.appendChild(b); }
+ const n=NSEL.ids.size;
+ b.innerHTML=`<b>เลือก ${n} รายการ</b><button type="button" class="btn ghost sm" data-ns="all">เลือกทั้งหมดที่เห็น</button><button type="button" class="btn sm" data-ns="move"${n?"":" disabled"}>📁 ย้ายไปโฟลเดอร์…</button><button type="button" class="btn ghost sm" data-ns="pin"${n?"":" disabled"}>📌 ปักหมุด</button><button type="button" class="btn ghost sm" data-ns="unpin"${n?"":" disabled"}>เลิกปักหมุด</button><button type="button" class="btn ghost sm" data-ns="x">เสร็จ</button>`;
+ b.onclick=async e=>{ const x=e.target.closest("[data-ns]"); if(!x)return; const k=x.dataset.ns, ids=[...NSEL.ids];
+  if(k==="x"){ NSEL.on=false; NSEL.ids.clear(); render(); return; }
+  if(k==="all"){ document.querySelectorAll("#view .notecard[data-nt]").forEach(c=>NSEL.ids.add(c.dataset.nt)); nselPaint(); return; }
+  if(k==="move"){ const v=await pickFolder(""); if(v===null)return; await noteMoveTo(ids,v); setFoot("ย้าย "+ids.length+" บันทึกไป"+(v?"โฟลเดอร์ “"+folderName(v)+"”":"ยังไม่จัดโฟลเดอร์")+" แล้ว"); NSEL.ids.clear(); nselPaint(); return; }
+  if(k==="pin"||k==="unpin"){ for(const id of ids){ try{ await DB.collection("note").doc(id).set({pin:k==="pin"},{merge:true}); }catch(er){} } setFoot((k==="pin"?"ปักหมุด ":"เลิกปักหมุด ")+ids.length+" บันทึกแล้ว"); NSEL.ids.clear(); nselPaint(); } }; }
+function nselPaint(){ document.querySelectorAll("#view .notecard[data-nt]").forEach(c=>{ const on=NSEL.ids.has(c.dataset.nt); c.classList.toggle("nsel-on",on); let k=c.querySelector(".nsel-ck"); if(NSEL.on){ if(!k){ k=document.createElement("span"); k.className="nsel-ck"; c.appendChild(k); } k.textContent=on?"✓":""; } else if(k)k.remove(); });
+ const v=el("view"); if(v)v.classList.toggle("nsel-mode",NSEL.on&&view==="note"); nselBar(); }
+document.addEventListener("click",e=>{ if(!NSEL.on||view!=="note")return; const c=e.target.closest&&e.target.closest("#view .notecard[data-nt]"); if(!c)return; e.preventDefault(); e.stopPropagation(); const id=c.dataset.nt; if(NSEL.ids.has(id))NSEL.ids.delete(id); else NSEL.ids.add(id); nselPaint(); },true);
+{ const _w=wire; wire=function(){ _w.apply(this,arguments); if(view!=="note"&&NSEL.on){ NSEL.on=false; NSEL.ids.clear(); }
+  const t=el("nsel-tg"); if(t)t.onclick=()=>{ NSEL.on=!NSEL.on; NSEL.ids.clear(); render(); }; nselPaint(); }; }
 function gate(mode){
 gateMode=mode;
 const b=el("gatebody");

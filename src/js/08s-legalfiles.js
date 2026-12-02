@@ -57,7 +57,7 @@ document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closes
 function lfForm(cfg){ const S={cur:[],added:[],removed:[],saved:false,cfg};
  const dlg=el(cfg.dlg), anchor=cfg.anchor(); if(!dlg||!anchor)return S; const P=cfg.p;
  const w=document.createElement("div"); w.className="f wide lf-wrap"; w.innerHTML=`<label>${cfg.label} <small style="font-weight:400">รูปถ่าย · PDF · .cer · Word/Excel · สูงสุด 10 MB ต่อไฟล์</small></label><div id="${P}-flist" class="lf-list"></div>
- <div><button type="button" class="btn ghost sm" id="${P}-fadd">📎 แนบรูป / ไฟล์</button><input type="file" id="${P}-file" multiple hidden accept="image/*,application/pdf,.pdf,.cer,.crt,.pem,.der,.p7b,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"></div>`;
+ <div class="lf-drop"><button type="button" class="btn ghost sm" id="${P}-fadd">📎 แนบรูป / ไฟล์</button><span class="lf-dh">หรือลากไฟล์มาวางตรงนี้</span><input type="file" id="${P}-file" multiple hidden accept="image/*,application/pdf,.pdf,.cer,.crt,.pem,.der,.p7b,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"></div>`;
  anchor.parentNode.insertBefore(w,anchor.nextSibling);
  S.paint=()=>{ const box=el(P+"-flist"); if(!box)return;
   box.innerHTML=S.cur.map((f,i)=>`<div class="lf-row"><span class="lf-ic" data-lfth="${i}">${lfIcon(f)}</span><button type="button" class="lf-nm" data-lfv="${i}">${esc(f.name)}<small>${lfSize(f.size||0)}${f.at?" · แนบ "+fmtDate(f.at):""} · แตะเพื่อดู</small></button><button type="button" class="btn ghost sm" data-lfrm="${i}" aria-label="ลบไฟล์" title="ลบไฟล์นี้">✕</button></div>`).join("")||`<div class="hint" style="margin:0">${cfg.empty}</div>`;
@@ -65,9 +65,17 @@ function lfForm(cfg){ const S={cur:[],added:[],removed:[],saved:false,cfg};
  S.files=()=>S.cur.map(f=>({id:f.id,name:f.name,type:f.type,size:f.size,n:f.n,at:f.at}));
  S.reset=list=>{ S.cur=[...(list||[])]; S.added=[]; S.removed=[]; S.saved=false; S.paint(); };
  el(P+"-fadd").onclick=()=>el(P+"-file").click();
- el(P+"-file").addEventListener("change",async e=>{ const fs=[...e.target.files]; e.target.value=""; const bt=el(P+"-fadd"); bt.disabled=true;
+ el(P+"-file").addEventListener("change",async e=>{ const fs=[...e.target.files]; e.target.value="";
+  await S.add(fs); });
+ S.add=async fs=>{ const bt=el(P+"-fadd"); bt.disabled=true; w.classList.add("lf-busy");
   for(const file of fs){ try{ const m=await lfUpload(file); S.cur.push(m); S.added.push(m); S.paint(); }catch(er){ tell("<b>แนบไฟล์ไม่สำเร็จ</b><div style=\"font-size:13px;margin-top:8px\">"+esc(er.message||er)+"</div>"); } }
-  bt.disabled=false; });
+  bt.disabled=false; w.classList.remove("lf-busy"); };
+ // ลากไฟล์มาวางได้ (คอมพิวเตอร์ / iPad: ลากจากแอปไฟล์ รูปภาพ อีเมล)
+ const hasF=e=>!!(e.dataTransfer&&[...(e.dataTransfer.types||[])].includes("Files"));
+ let dc=0; w.addEventListener("dragenter",e=>{ if(!hasF(e))return; e.preventDefault(); dc++; w.classList.add("lf-over"); });
+ w.addEventListener("dragover",e=>{ if(!hasF(e))return; e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect="copy"; });
+ w.addEventListener("dragleave",()=>{ dc=Math.max(0,dc-1); if(!dc)w.classList.remove("lf-over"); });
+ w.addEventListener("drop",e=>{ if(!hasF(e))return; e.preventDefault(); e.stopPropagation(); dc=0; w.classList.remove("lf-over"); const fs=[...e.dataTransfer.files]; if(fs.length)S.add(fs); });
  w.addEventListener("click",async e=>{ const v=e.target.closest("[data-lfv]"), r=e.target.closest("[data-lfrm]");
   if(v){ lfView(S.cur,+v.dataset.lfv,cfg.title()); return; }
   if(r){ const fl=S.cur[+r.dataset.lfrm]; if(!fl||!await ask("ลบไฟล์ “"+esc(fl.name)+"” ใช่ไหมคะ?<div style=\"font-size:13px;margin-top:6px;color:var(--ink-3)\">ไฟล์จะถูกลบจริงเมื่อกด บันทึก</div>","ลบไฟล์"))return;
