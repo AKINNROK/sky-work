@@ -3,7 +3,6 @@
 // รูป: ย่อให้คมพออ่าน (ด้านยาว ≤2000px) · PDF/ไฟล์อื่น: เก็บไฟล์จริง สูงสุด 10 MB/ไฟล์
 // รายการกฎหมาย: data.files=[{id,name,type,size,n,at}] · แสดง 📎 ในตาราง + การ์ด + ฟอร์ม · ดู: รูป / PDF ทุกหน้า (pdf.js) / ไฟล์อื่น → ดาวน์โหลด
 const LF_CH=700000, LF_MAX=10*1024*1024, LF_CACHE=new Map();
-const LF={cur:[],added:[],removed:[],saved:false};
 const lfIsImg=f=>/^image\//.test(f.type||""), lfIsPdf=f=>/pdf/i.test(f.type||"")||/\.pdf$/i.test(f.name||"");
 const lfIcon=f=>lfIsImg(f)?"🖼":lfIsPdf(f)?"📄":/\.(cer|crt|pem|der|p7b|pfx)$/i.test(f.name||"")?"🔐":"📎";
 const lfSize=b=>b>=1048576?(b/1048576).toFixed(1)+" MB":Math.max(1,Math.round(b/1024))+" KB";
@@ -54,27 +53,32 @@ async function lfvShow(i){ const L=LFV.list; if(i<0||i>=L.length)return; LFV.i=i
  b.innerHTML=`<div class="lfv-msg"><div style="font-size:42px">${lfIcon(f)}</div><b>${esc(f.name)}</b> · ${lfSize(f.size||0)}<br>ไฟล์ชนิดนี้แสดงในแอปไม่ได้ — กด <b>⬇ ดาวน์โหลด</b> เพื่อเปิดด้วยแอปในเครื่อง</div>`; }
 document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-lfopen]"); if(!b)return; e.preventDefault(); e.stopPropagation();
  const L=legal.find(x=>x._id===b.dataset.lfopen); if(L)lfView(L.files||[],+(b.dataset.lfi||0),L.title); },true);
-// ---------- ฟอร์ม: แนบ / ลบ ----------
-function lfFormFiles(){ return LF.cur.map(f=>({id:f.id,name:f.name,type:f.type,size:f.size,n:f.n,at:f.at})); }
-function lfFormPaint(){ const box=el("l-flist"); if(!box)return;
- box.innerHTML=LF.cur.map((f,i)=>`<div class="lf-row"><span class="lf-ic" data-lfth="${i}">${lfIcon(f)}</span><button type="button" class="lf-nm" data-lfv="${i}">${esc(f.name)}<small>${lfSize(f.size||0)}${f.at?" · แนบ "+fmtDate(f.at):""}</small></button><button type="button" class="btn ghost sm" data-lfrm="${i}" aria-label="ลบไฟล์" title="ลบไฟล์นี้">✕</button></div>`).join("")||`<div class="hint" style="margin:0">ยังไม่มีไฟล์ — แนบรูปถ่ายใบรับรอง ไฟล์ PDF หรือไฟล์ใบรับรอง (.cer) ได้</div>`;
- box.querySelectorAll("[data-lfth]").forEach(async s=>{ const f=LF.cur[+s.dataset.lfth]; if(!lfIsImg(f))return; try{ const d=await lfGet(f); if(s.isConnected)s.innerHTML=`<img src="${d}" alt="">`; }catch(e){} }); }
-(function(){ const dlg=el("ldlg"), note=el("l-note"); if(!dlg||!note)return; const f=note.closest(".f");
- const w=document.createElement("div"); w.className="f wide"; w.innerHTML=`<label>ไฟล์แนบ / ใบรับรอง <small style="font-weight:400">รูปถ่าย · PDF · .cer · สูงสุด 10 MB ต่อไฟล์</small></label><div id="l-flist" class="lf-list"></div>
- <div><button type="button" class="btn ghost sm" id="l-fadd">📎 แนบรูป / ไฟล์</button><input type="file" id="l-file" multiple hidden accept="image/*,application/pdf,.pdf,.cer,.crt,.pem,.der,.p7b,.doc,.docx,.xls,.xlsx"></div>`;
- f.parentNode.insertBefore(w,f.nextSibling);
- el("l-fadd").onclick=()=>el("l-file").click();
- el("l-file").addEventListener("change",async e=>{ const fs=[...e.target.files]; e.target.value=""; const bt=el("l-fadd"); bt.disabled=true;
-  for(const file of fs){ try{ const m=await lfUpload(file); LF.cur.push(m); LF.added.push(m); lfFormPaint(); }catch(er){ tell("<b>แนบไฟล์ไม่สำเร็จ</b><div style=\"font-size:13px;margin-top:8px\">"+esc(er.message||er)+"</div>"); } }
+// ---------- ฟอร์ม: แนบ / ลบ (ใช้ร่วม: กฎหมาย + เขียนบันทึก) ----------
+function lfForm(cfg){ const S={cur:[],added:[],removed:[],saved:false,cfg};
+ const dlg=el(cfg.dlg), anchor=cfg.anchor(); if(!dlg||!anchor)return S; const P=cfg.p;
+ const w=document.createElement("div"); w.className="f wide lf-wrap"; w.innerHTML=`<label>${cfg.label} <small style="font-weight:400">รูปถ่าย · PDF · .cer · Word/Excel · สูงสุด 10 MB ต่อไฟล์</small></label><div id="${P}-flist" class="lf-list"></div>
+ <div><button type="button" class="btn ghost sm" id="${P}-fadd">📎 แนบรูป / ไฟล์</button><input type="file" id="${P}-file" multiple hidden accept="image/*,application/pdf,.pdf,.cer,.crt,.pem,.der,.p7b,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"></div>`;
+ anchor.parentNode.insertBefore(w,anchor.nextSibling);
+ S.paint=()=>{ const box=el(P+"-flist"); if(!box)return;
+  box.innerHTML=S.cur.map((f,i)=>`<div class="lf-row"><span class="lf-ic" data-lfth="${i}">${lfIcon(f)}</span><button type="button" class="lf-nm" data-lfv="${i}">${esc(f.name)}<small>${lfSize(f.size||0)}${f.at?" · แนบ "+fmtDate(f.at):""} · แตะเพื่อดู</small></button><button type="button" class="btn ghost sm" data-lfrm="${i}" aria-label="ลบไฟล์" title="ลบไฟล์นี้">✕</button></div>`).join("")||`<div class="hint" style="margin:0">${cfg.empty}</div>`;
+  box.querySelectorAll("[data-lfth]").forEach(async s=>{ const f=S.cur[+s.dataset.lfth]; if(!lfIsImg(f))return; try{ const d=await lfGet(f); if(s.isConnected)s.innerHTML=`<img src="${d}" alt="">`; }catch(e){} }); };
+ S.files=()=>S.cur.map(f=>({id:f.id,name:f.name,type:f.type,size:f.size,n:f.n,at:f.at}));
+ S.reset=list=>{ S.cur=[...(list||[])]; S.added=[]; S.removed=[]; S.saved=false; S.paint(); };
+ el(P+"-fadd").onclick=()=>el(P+"-file").click();
+ el(P+"-file").addEventListener("change",async e=>{ const fs=[...e.target.files]; e.target.value=""; const bt=el(P+"-fadd"); bt.disabled=true;
+  for(const file of fs){ try{ const m=await lfUpload(file); S.cur.push(m); S.added.push(m); S.paint(); }catch(er){ tell("<b>แนบไฟล์ไม่สำเร็จ</b><div style=\"font-size:13px;margin-top:8px\">"+esc(er.message||er)+"</div>"); } }
   bt.disabled=false; });
  w.addEventListener("click",async e=>{ const v=e.target.closest("[data-lfv]"), r=e.target.closest("[data-lfrm]");
-  if(v){ lfView(LF.cur,+v.dataset.lfv,el("l-title").value); return; }
-  if(r){ const fl=LF.cur[+r.dataset.lfrm]; if(!fl||!await ask("ลบไฟล์ “"+esc(fl.name)+"” ออกจากรายการนี้ใช่ไหมคะ?<div style=\"font-size:13px;margin-top:6px;color:var(--ink-3)\">ไฟล์จะถูกลบจริงเมื่อกด บันทึก</div>","ลบไฟล์"))return;
-   LF.cur=LF.cur.filter(x=>x!==fl); if(LF.added.includes(fl)){ LF.added=LF.added.filter(x=>x!==fl); lfDel(fl); } else LF.removed.push(fl); lfFormPaint(); } });
- el("lsave").addEventListener("click",()=>{ if(el("l-title").value.trim())LF.saved=true; },true);
- dlg.addEventListener("close",()=>{ if(LF.saved){ LF.removed.forEach(lfDel); } else LF.added.forEach(lfDel); LF.added=[]; LF.removed=[]; LF.saved=false; });
-})();
-{ const _o=openLegal; openLegal=function(L){ LF.cur=[...((L&&L.files)||[])]; LF.added=[]; LF.removed=[]; LF.saved=false; const r=_o.apply(this,arguments); lfFormPaint(); return r; }; }
+  if(v){ lfView(S.cur,+v.dataset.lfv,cfg.title()); return; }
+  if(r){ const fl=S.cur[+r.dataset.lfrm]; if(!fl||!await ask("ลบไฟล์ “"+esc(fl.name)+"” ใช่ไหมคะ?<div style=\"font-size:13px;margin-top:6px;color:var(--ink-3)\">ไฟล์จะถูกลบจริงเมื่อกด บันทึก</div>","ลบไฟล์"))return;
+   S.cur=S.cur.filter(x=>x!==fl); if(S.added.includes(fl)){ S.added=S.added.filter(x=>x!==fl); lfDel(fl); } else S.removed.push(fl); S.paint(); } });
+ el(cfg.save).addEventListener("click",()=>{ if(cfg.valid())S.saved=true; },true);
+ dlg.addEventListener("close",()=>{ if(S.saved)S.removed.forEach(lfDel); else S.added.forEach(lfDel); S.added=[]; S.removed=[]; S.saved=false; });
+ return S; }
+const LF=lfForm({dlg:"ldlg",p:"l",label:"ไฟล์แนบ / ใบรับรอง",empty:"ยังไม่มีไฟล์ — แนบรูปถ่ายใบรับรอง ไฟล์ PDF หรือไฟล์ใบรับรอง (.cer) ได้",save:"lsave",
+ anchor:()=>{ const n=el("l-note"); return n&&n.closest(".f"); }, title:()=>el("l-title").value, valid:()=>!!el("l-title").value.trim()});
+function lfFormFiles(){ return LF.files?LF.files():[]; }
+{ const _o=openLegal; openLegal=function(L){ const r=_o.apply(this,arguments); if(LF.reset)LF.reset(L&&L.files); return r; }; }
 // ---------- การ์ด ----------
 { const _c=openLegalCard; openLegalCard=function(L){ const r=_c.apply(this,arguments); try{ const fs=(L&&L.files)||[], body=el("vc-body"); if(!body)return r;
   const s=document.createElement("div"); s.className="lf-card"; s.innerHTML=`<div class="lf-ch">ไฟล์แนบ / ใบรับรอง <small>${fs.length?fs.length+" ไฟล์":"ยังไม่มี"}</small></div>`+

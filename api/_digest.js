@@ -16,14 +16,18 @@ function buildDigest(plan, today, soonDays, ext) {
   if (now.length) parts.push("วันนี้ " + now.length + ": " + names(now, 2));
   if (soon.length) parts.push("ใน " + n + " วัน " + soon.length);
   const law = [...late, ...now].filter(x => x.lw).length;
+  // ใบรับรอง/กฎหมาย: ถึงวันแจ้งเตือนล่วงหน้าที่ตั้งไว้ (ra = วันที่ต้องเตือน)
+  const ra = L.filter(x => x.d > today && Array.isArray(x.ra) && x.ra.includes(today));
+  const dd = x => Math.round((new Date(x.d + "T00:00:00Z") - new Date(today + "T00:00:00Z")) / 864e5);
   if (law) parts.push("⚖︎ กฎหมาย " + law);
+  if (ra.length) parts.push("⚖︎ ใบรับรองใกล้ครบ: " + ra.slice(0, 2).map(x => short(x.t, 26) + " (อีก " + dd(x) + " วัน)").join(", ") + (ra.length > 2 ? " +" + (ra.length - 2) : ""));
   // นัดผู้บริหารวันนี้ (ซ่อนชื่อเป็นค่าเริ่มต้น เพราะแจ้งเตือนขึ้นหน้าจอล็อก) + KPI ที่รอกรอก
   const cfg = ext.cfg || {}, ap = cfg.ap === 0 ? [] : (Array.isArray(ext.ap) ? ext.ap : []).filter(x => x && x.d === today).sort((a, b) => String(a.st).localeCompare(String(b.st)));
   if (ap.length) parts.unshift("นัดผู้บริหารวันนี้ " + ap.length + (cfg.title ? ": " + ap.slice(0, 2).map(x => x.st + " " + short(x.t, 22)).join(", ") + (ap.length > 2 ? " +" + (ap.length - 2) : "") : " (เริ่ม " + ap[0].st + ")"));
   const k = ext.kpi, kpi = k && cfg.kpi !== 0 && k.n > 0 && k.from && k.to && today >= k.from && today <= k.to ? k.n : 0;
   if (kpi) parts.push("KPI รอกรอก " + kpi + " ข้อ");
   if (!parts.length) return null;
-  return { title: "Sky Plan · เช้านี้", body: short(parts.join(" · "), 230), tag: "skywork-daily", url: "/", counts: { late: late.length, today: now.length, soon: soon.length, law, ap: ap.length, kpi } };
+  return { title: "Sky Plan · เช้านี้", body: short(parts.join(" · "), 230), tag: "skywork-daily", url: "/", counts: { late: late.length, today: now.length, soon: soon.length, law, ra: ra.length, ap: ap.length, kpi } };
 }
 // ===== เตือนก่อนนัดผู้บริหาร (ยิงจากตัวเรียกภายนอกทุก ~10 นาที → /api/push?remind=1) =====
 // ap = [{i:id, d:"YYYY-MM-DD", st:"HH:MM", ms:เวลาเริ่ม(epoch ms), t:ชื่อนัด, x:ผู้บริหาร, b:นาทีเผื่อเดินทาง, pl:สถานที่}]

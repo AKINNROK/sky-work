@@ -44,7 +44,7 @@ document.addEventListener("focusout",()=>tipHide());
 document.addEventListener("touchstart",e=>{ _touchAt=Date.now(); const t=e.target.closest&&e.target.closest("[data-tip]"); if(t){ const p=e.touches[0]; if(_tipFor===t){tipHide();} else tipShow(t,p.clientX,p.clientY); } else tipHide(); },{passive:true});
 window.addEventListener("scroll",tipHide,{passive:true});
 document.addEventListener("keydown",e=>{ if(e.key==="Escape")tipHide(); });
-const APP_VERSION="14.14.69"; const APP_DATE="17 พ.ย. 2026";
+const APP_VERSION="14.14.70"; const APP_DATE="17 พ.ย. 2026";
 const MTH=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
 const MTHFULL=["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
 const DOW=["อา","จ","อ","พ","พฤ","ศ","ส"];
@@ -83,11 +83,14 @@ const legalDue=L=>{ if(!L)return null;
 if(L.expires)return new Date(L.expires);
 if(L.issued&&+L.cycle)return addMonths(L.issued,+L.cycle);
 return null; };
+// v14.14.70: แจ้งเตือนล่วงหน้าต่อรายการ (rmd วัน · ไม่ระบุ = 90 · 0 = ไม่ต้องเตือนล่วงหน้า)
+const lgRmd=L=>L&&L.rmd!=null&&L.rmd!==""&&!isNaN(+L.rmd)?Math.max(0,Math.min(365,+L.rmd)):90;
+const lgMiles=L=>{ const r=lgRmd(L); return [...new Set([r,30,14,7,3,1,0])].filter(m=>m<=r).sort((a,b)=>b-a); };
 const legalState=L=>{
 const d=legalDue(L), miss=!L.person;
 if(d){ const n=daysTo(d);
 if(n<0)return {k:"late",t:"เกินกำหนด "+(-n)+" วัน",c:"s-over"};
-if(n<=90)return {k:"soon",t:"อีก "+n+" วัน"+(miss?" · ยังไม่มีผู้รับผิดชอบ":""),c:"s-run"};
+if(n<=lgRmd(L))return {k:"soon",t:"อีก "+n+" วัน"+(miss?" · ยังไม่มีผู้รับผิดชอบ":""),c:"s-run"};
 if(miss)return {k:"noperson",t:"ยังไม่มีผู้รับผิดชอบ",c:"s-wait"};
 return {k:"ok",t:"อีก "+n+" วัน",c:"s-done"}; }
 if(miss)return {k:"noperson",t:"ยังไม่มีผู้รับผิดชอบ",c:"s-wait"};
@@ -1034,7 +1037,7 @@ out.push("BEGIN:VEVENT","UID:lg-"+L._id+"@skywork","DTSTAMP:"+stamp(now)+"T09000
 "DTSTART;VALUE=DATE:"+stamp(d),"DTEND;VALUE=DATE:"+stamp(new Date(d.getTime()+864e5)),
 "SUMMARY:"+esc2("[ครบกำหนด] "+L.title),
 "DESCRIPTION:"+esc2([L.unit,L.person,(L.comps||[]).map(cLabel).join(", "),L.note].filter(Boolean).join(" · ")),
-"BEGIN:VALARM","TRIGGER:-P30D","ACTION:DISPLAY","DESCRIPTION:"+esc2("ใกล้ครบกำหนด "+L.title),"END:VALARM","END:VEVENT");});
+"BEGIN:VALARM","TRIGGER:-P"+Math.max(1,lgRmd(L))+"D","ACTION:DISPLAY","DESCRIPTION:"+esc2("ใกล้ครบกำหนด "+L.title),"END:VALARM","END:VEVENT");});
 out.push("END:VCALENDAR");
 return out.join("\r\n");
 }
@@ -1803,7 +1806,7 @@ L.push(`รวมงบ ${D.B} · ใช้จริง ${D.Ac}`);
 L.push(`\n== อบรมปี ${y+543} ==\nรุ่นทั้งหมด ${D.trainN.n} · จัดแล้ว ${D.trainN.done} · ผู้เข้าอบรมแล้ว ${D.trainN.pax} คน · ค่าใช้จ่ายรวม ${D.trainN.cost}`);
 L.push("เกณฑ์ฝึกอบรมตามกฎหมาย รายบริษัท (บริษัท | พนักงานเฉลี่ย | นับได้ C | % | ต้องเพิ่ม) — ตัวเลขที่กรอกเอง ไม่ใช่ข้อมูลทางการ:");
 D.dsd.forEach(x=>L.push([cLabel(x.c.key),x.k.avg,x.k.C,x.k.pct+"%",x.k.need].join(" | "))); if(!D.dsd.length)L.push("(ไม่มีข้อมูล)");
-L.push("\n== ใบรับรอง/คำสั่งแต่งตั้ง ที่เกินกำหนดหรือใกล้ครบ 90 วัน ==");
+L.push("\n== ใบรับรอง/คำสั่งแต่งตั้ง ที่เกินกำหนดหรือถึงช่วงแจ้งเตือนล่วงหน้า ==");
 [...D.lgLate,...D.lgSoon].slice(0,15).forEach(x=>L.push(`${x.L.title} | ${(x.L.comps||[]).map(cLabel).join(",")||"-"} | ${x.L.person||"ยังไม่มีผู้รับผิดชอบ"} | ${x.st.t}`));
 if(!D.lgLate.length&&!D.lgSoon.length)L.push("(ไม่มี)");
 L.push("\n== กลุ่มงานที่ใช้ได้กับ add_task (key = ชื่อ) ==\n"+groups.map(g=>g.key+" = "+g.label).join(" · "));
@@ -2433,15 +2436,15 @@ return header("กฎหมาย & ใบรับรอง","ใบรับ�
 (late.length?`<div class="banner bad" ${regList("lgLate","ใบรับรอง/คำสั่งแต่งตั้งที่เกินกำหนด",late.map(L=>{const d=legalDue(L);return {lg:L._id,
 t1:L.title,t2:`${(L.comps||[]).map(cLabel).join(", ")||"ไม่ระบุบริษัท"}${L.person?" · "+L.person:" · ยังไม่มีผู้รับผิดชอบ"}`,
 d:d?`${d.getDate()}<br>${MTH[d.getMonth()]}`:"—",c:"var(--over-soft)",ic:"var(--over)",p:legalState(L).t,pc:"s-over"};}))}>${svg(ICON.bell,19)} เกินกำหนดแล้ว <b>${late.length}</b> รายการ — ${esc(late.slice(0,2).map(L=>L.title).join(" · "))}${late.length>2?" …":""}</div>`:"")+
-(soon.length?`<div class="banner" ${regList("lgSoon","ใกล้ครบกำหนดใน 90 วัน",soon.map(L=>{const d=legalDue(L);return {lg:L._id,
+(soon.length?`<div class="banner" ${regList("lgSoon","ถึงช่วงแจ้งเตือนล่วงหน้า",soon.map(L=>{const d=legalDue(L);return {lg:L._id,
 t1:L.title,t2:`${(L.comps||[]).map(cLabel).join(", ")||"ไม่ระบุบริษัท"}${L.person?" · "+L.person:""}`,
-d:d?`${d.getDate()}<br>${MTH[d.getMonth()]}`:"—",c:"var(--run-soft)",ic:"var(--run)",p:legalState(L).t,pc:"s-run"};}))}>${svg(ICON.clock,19)} ใกล้ครบกำหนดใน 90 วัน <b>${soon.length}</b> รายการ</div>`:"")+
+d:d?`${d.getDate()}<br>${MTH[d.getMonth()]}`:"—",c:"var(--run-soft)",ic:"var(--run)",p:legalState(L).t,pc:"s-run"};}))}>${svg(ICON.clock,19)} ถึงช่วงแจ้งเตือนล่วงหน้า <b>${soon.length}</b> รายการ</div>`:"")+
 `<div class="dash">
-<div class="card hero span2"${tipAttr("รายการที่ต้องดูแล · "+legal.length,"เรียบร้อย|"+legal.filter(L=>st(L).k==="ok").length,"เกินกำหนด|"+late.length,"ใกล้ครบ 90 วัน|"+soon.length,"ยังไม่มีผู้รับผิดชอบ/ข้อมูล|"+noP.length)}><div class="lab">รายการที่ต้องดูแล</div>
+<div class="card hero span2"${tipAttr("รายการที่ต้องดูแล · "+legal.length,"เรียบร้อย|"+legal.filter(L=>st(L).k==="ok").length,"เกินกำหนด|"+late.length,"ถึงช่วงแจ้งเตือน|"+soon.length,"ยังไม่มีผู้รับผิดชอบ/ข้อมูล|"+noP.length)}><div class="lab">รายการที่ต้องดูแล</div>
 <div class="big">${legal.length}</div>
 <div class="meta"><span>เรียบร้อย ${legal.filter(L=>st(L).k==="ok").length}</span><span>ต้องจัดการ ${late.length+soon.length+noP.length}</span></div>
 <div class="prog"${tipAttr("เรียบร้อย "+legal.filter(L=>st(L).k==="ok").length+" จาก "+legal.length+" รายการ ("+(legal.length?Math.round(legal.filter(L=>st(L).k==="ok").length/legal.length*100):0)+"%)","ที่ยังไม่เรียบร้อย:",tipList(legal.filter(L=>st(L).k!=="ok"),L=>L.title+" · "+st(L).t,6))}><i style="width:${legal.length?Math.round(legal.filter(L=>st(L).k==="ok").length/legal.length*100):0}%"></i></div></div>
-<div class="card stat"${tipAttr("เกินกำหนด · "+late.length+" รายการ",tipList(late,L=>L.title+(legalDue(L)?" · ครบ "+fmtDate(legalDue(L)):""),7),"ใกล้ครบ 90 วัน|"+soon.length+" รายการ",tipList(soon,L=>L.title+(legalDue(L)?" · ครบ "+fmtDate(legalDue(L)):""),4))}><div class="k"><span class="ic" style="background:var(--over-soft);color:var(--over)">${svg(ICON.bell,16)}</span> เกินกำหนด</div>
+<div class="card stat"${tipAttr("เกินกำหนด · "+late.length+" รายการ",tipList(late,L=>L.title+(legalDue(L)?" · ครบ "+fmtDate(legalDue(L)):""),7),"ถึงช่วงแจ้งเตือน|"+soon.length+" รายการ",tipList(soon,L=>L.title+(legalDue(L)?" · ครบ "+fmtDate(legalDue(L)):""),4))}><div class="k"><span class="ic" style="background:var(--over-soft);color:var(--over)">${svg(ICON.bell,16)}</span> เกินกำหนด</div>
 <div class="v" style="color:${late.length?"var(--over)":"inherit"}">${late.length}</div><div class="d">ใกล้ครบอีก ${soon.length} รายการ</div></div>
 <div class="card stat"${tipAttr("ยังไม่มีผู้รับผิดชอบ · "+noP.length+" จาก "+legal.length+" รายการ",tipList(noP,L=>L.title+((L.comps||[]).length?" · "+(L.comps||[]).map(cLabel).join(", "):""),8))}><div class="k"><span class="ic">${svg(ICON.meet,16)}</span> ยังไม่มีผู้รับผิดชอบ</div>
 <div class="v">${noP.length}</div><div class="d">จาก ${legal.length} รายการ</div></div>
@@ -2675,7 +2678,7 @@ const NOTEKIND=["บันทึกการประชุม","โน้ต","
 const NOTEKIND_ALL=()=>[...NOTEKIND,INKKIND];
 function ntCardHtml(n,vault){ return `<div class="notecard" data-nt="${n._id}" style="border-left:5px solid ${n.color||"var(--accent-2)"}">
 <div class="nh"><span class="tag${n.kind==="ไอเดีย"||n.kind===INKKIND?" sky":""}">${esc(n.kind||"โน้ต")}</span>
-${n.pin?`<span class="tag sky">ปักหมุด</span>`:""}${noteFolderTag(n)}
+${n.pin?`<span class="tag sky">ปักหมุด</span>`:""}${noteFolderTag(n)}${(n.files||[]).length?`<span class="tag" title="ไฟล์แนบ">📎 ${n.files.length}</span>`:""}
 <span style="margin-left:auto;font-size:12px;color:var(--ink-3)">${esc(n.date||"")}</span>
 <button class="ntedit" data-ntmv="${n._id}" title="ย้ายไปโฟลเดอร์" aria-label="ย้ายไปโฟลเดอร์">${svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',14)}</button>
 ${ntArchBtn(n,vault)}<button class="ntedit" data-ntedit="${n._id}" title="แก้ไข" aria-label="แก้ไข">${svg('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',14)}</button></div>
@@ -6414,7 +6417,7 @@ await pushHere(); if(view==="set")render(); }
 function pushPlanBuild(){
 const L=[];
 items.filter(t=>!isSysRow(t)&&isOpenStatus(t.status)).forEach(t=>{ const d=dueDate(t); if(!d)return; const n=daysTo(d); if(n<-60||n>14)return; L.push({d:isoOf(d),t:String(t.title||"").slice(0,60),lw:isLawItem(t)?1:0}); });
-legal.forEach(g=>{ const d=legalDue(g); if(!d)return; const n=daysTo(d); if(n<-60||n>14)return; L.push({d:isoOf(d),t:String(g.title||"").slice(0,60),lw:1}); });
+legal.forEach(g=>{ const d=legalDue(g); if(!d)return; const n=daysTo(d), r=lgRmd(g); if(n<-60||n>Math.max(14,r))return; const T=isoOf(new Date()), ra=lgMiles(g).map(m=>isoOf(new Date(d.getTime()-m*864e5))).filter(x=>x>=T); L.push({d:isoOf(d),t:String(g.title||"").slice(0,60),lw:1,ra}); });
 L.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0); return L.slice(0,80);
 }
 let pushLast="", pushT=null;
@@ -8400,7 +8403,7 @@ el("ndlg").showModal(); neState();
 el("ncancel").onclick=()=>{ const n=editingNote, back=noteBack; el("ndlg").close(); if(back&&n)viewNote(n); };
 el("nsave").onclick=async()=>{
 const d={title:el("n-title").value.trim(),kind:el("n-kind").value,date:el("n-date").value||null,
-tag:el("n-tag").value.trim(),body:ntClean(NE().innerHTML),fmt:"h",nf:NE().getAttribute("data-nf")||"",ns:+NE().getAttribute("data-ns")||0,arch:false,opened:isoOf(new Date()),color:el("n-colors").dataset.val||"",pin:el("n-pin").checked,folder:el("n-folder").value||""};
+tag:el("n-tag").value.trim(),body:ntClean(NE().innerHTML),fmt:"h",nf:NE().getAttribute("data-nf")||"",ns:+NE().getAttribute("data-ns")||0,arch:false,opened:isoOf(new Date()),color:el("n-colors").dataset.val||"",pin:el("n-pin").checked,folder:el("n-folder").value||"",files:(typeof nfFiles==="function"?nfFiles():(editingNote&&editingNote.files)||[])};
 if(editingNote&&editingNote.mtg){ d.mtg=editingNote.mtg; if(editingNote.mtgd)d.mtgd=editingNote.mtgd; }   // คงลิงก์ไปการประชุมไว้
 if(!d.title&&!(NE().textContent||"").trim()){el("n-title").focus();return;}
 if(editingNote){ const old=editingNote.body||"", prev=editingNote.hist||[];
@@ -8642,7 +8645,7 @@ const data={title:el("l-title").value.trim(), cat:el("l-cat").value, unit:el("l-
 person:el("l-person").value.trim(),
 comps:[...el("l-comps").querySelectorAll("input:checked")].map(i=>i.value),
 issued:el("l-issued").value||null, expires:el("l-expires").value||null,
-cycle:+el("l-cycle").value||0, lifetime:el("l-life").checked, note:el("l-note").value.trim(), files:(typeof lfFormFiles==="function"?lfFormFiles():(editingLegal&&editingLegal.files)||[])};
+cycle:+el("l-cycle").value||0, lifetime:el("l-life").checked, note:el("l-note").value.trim(), rmd:(el("l-rmd")?+el("l-rmd").value:lgRmd(editingLegal)), files:(typeof lfFormFiles==="function"?lfFormFiles():(editingLegal&&editingLegal.files)||[])};
 el("ldlg").close();
 try{ editingLegal? await DB.collection("legal").doc(editingLegal._id).set(data) : await DB.collection("legal").add(data); }
 catch(e){ const x=explainErr(e); tell("<b>"+esc(x.title)+"</b>"+(x.fix?'<div style="font-size:13px;margin-top:8px;line-height:1.7">'+x.fix+"</div>":"")); }
@@ -10309,7 +10312,6 @@ document.addEventListener("keydown",e=>{ if(e.key!=="Enter")return; const o=e.ta
 // รูป: ย่อให้คมพออ่าน (ด้านยาว ≤2000px) · PDF/ไฟล์อื่น: เก็บไฟล์จริง สูงสุด 10 MB/ไฟล์
 // รายการกฎหมาย: data.files=[{id,name,type,size,n,at}] · แสดง 📎 ในตาราง + การ์ด + ฟอร์ม · ดู: รูป / PDF ทุกหน้า (pdf.js) / ไฟล์อื่น → ดาวน์โหลด
 const LF_CH=700000, LF_MAX=10*1024*1024, LF_CACHE=new Map();
-const LF={cur:[],added:[],removed:[],saved:false};
 const lfIsImg=f=>/^image\//.test(f.type||""), lfIsPdf=f=>/pdf/i.test(f.type||"")||/\.pdf$/i.test(f.name||"");
 const lfIcon=f=>lfIsImg(f)?"🖼":lfIsPdf(f)?"📄":/\.(cer|crt|pem|der|p7b|pfx)$/i.test(f.name||"")?"🔐":"📎";
 const lfSize=b=>b>=1048576?(b/1048576).toFixed(1)+" MB":Math.max(1,Math.round(b/1024))+" KB";
@@ -10360,33 +10362,89 @@ async function lfvShow(i){ const L=LFV.list; if(i<0||i>=L.length)return; LFV.i=i
  b.innerHTML=`<div class="lfv-msg"><div style="font-size:42px">${lfIcon(f)}</div><b>${esc(f.name)}</b> · ${lfSize(f.size||0)}<br>ไฟล์ชนิดนี้แสดงในแอปไม่ได้ — กด <b>⬇ ดาวน์โหลด</b> เพื่อเปิดด้วยแอปในเครื่อง</div>`; }
 document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-lfopen]"); if(!b)return; e.preventDefault(); e.stopPropagation();
  const L=legal.find(x=>x._id===b.dataset.lfopen); if(L)lfView(L.files||[],+(b.dataset.lfi||0),L.title); },true);
-// ---------- ฟอร์ม: แนบ / ลบ ----------
-function lfFormFiles(){ return LF.cur.map(f=>({id:f.id,name:f.name,type:f.type,size:f.size,n:f.n,at:f.at})); }
-function lfFormPaint(){ const box=el("l-flist"); if(!box)return;
- box.innerHTML=LF.cur.map((f,i)=>`<div class="lf-row"><span class="lf-ic" data-lfth="${i}">${lfIcon(f)}</span><button type="button" class="lf-nm" data-lfv="${i}">${esc(f.name)}<small>${lfSize(f.size||0)}${f.at?" · แนบ "+fmtDate(f.at):""}</small></button><button type="button" class="btn ghost sm" data-lfrm="${i}" aria-label="ลบไฟล์" title="ลบไฟล์นี้">✕</button></div>`).join("")||`<div class="hint" style="margin:0">ยังไม่มีไฟล์ — แนบรูปถ่ายใบรับรอง ไฟล์ PDF หรือไฟล์ใบรับรอง (.cer) ได้</div>`;
- box.querySelectorAll("[data-lfth]").forEach(async s=>{ const f=LF.cur[+s.dataset.lfth]; if(!lfIsImg(f))return; try{ const d=await lfGet(f); if(s.isConnected)s.innerHTML=`<img src="${d}" alt="">`; }catch(e){} }); }
-(function(){ const dlg=el("ldlg"), note=el("l-note"); if(!dlg||!note)return; const f=note.closest(".f");
- const w=document.createElement("div"); w.className="f wide"; w.innerHTML=`<label>ไฟล์แนบ / ใบรับรอง <small style="font-weight:400">รูปถ่าย · PDF · .cer · สูงสุด 10 MB ต่อไฟล์</small></label><div id="l-flist" class="lf-list"></div>
- <div><button type="button" class="btn ghost sm" id="l-fadd">📎 แนบรูป / ไฟล์</button><input type="file" id="l-file" multiple hidden accept="image/*,application/pdf,.pdf,.cer,.crt,.pem,.der,.p7b,.doc,.docx,.xls,.xlsx"></div>`;
- f.parentNode.insertBefore(w,f.nextSibling);
- el("l-fadd").onclick=()=>el("l-file").click();
- el("l-file").addEventListener("change",async e=>{ const fs=[...e.target.files]; e.target.value=""; const bt=el("l-fadd"); bt.disabled=true;
-  for(const file of fs){ try{ const m=await lfUpload(file); LF.cur.push(m); LF.added.push(m); lfFormPaint(); }catch(er){ tell("<b>แนบไฟล์ไม่สำเร็จ</b><div style=\"font-size:13px;margin-top:8px\">"+esc(er.message||er)+"</div>"); } }
+// ---------- ฟอร์ม: แนบ / ลบ (ใช้ร่วม: กฎหมาย + เขียนบันทึก) ----------
+function lfForm(cfg){ const S={cur:[],added:[],removed:[],saved:false,cfg};
+ const dlg=el(cfg.dlg), anchor=cfg.anchor(); if(!dlg||!anchor)return S; const P=cfg.p;
+ const w=document.createElement("div"); w.className="f wide lf-wrap"; w.innerHTML=`<label>${cfg.label} <small style="font-weight:400">รูปถ่าย · PDF · .cer · Word/Excel · สูงสุด 10 MB ต่อไฟล์</small></label><div id="${P}-flist" class="lf-list"></div>
+ <div><button type="button" class="btn ghost sm" id="${P}-fadd">📎 แนบรูป / ไฟล์</button><input type="file" id="${P}-file" multiple hidden accept="image/*,application/pdf,.pdf,.cer,.crt,.pem,.der,.p7b,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"></div>`;
+ anchor.parentNode.insertBefore(w,anchor.nextSibling);
+ S.paint=()=>{ const box=el(P+"-flist"); if(!box)return;
+  box.innerHTML=S.cur.map((f,i)=>`<div class="lf-row"><span class="lf-ic" data-lfth="${i}">${lfIcon(f)}</span><button type="button" class="lf-nm" data-lfv="${i}">${esc(f.name)}<small>${lfSize(f.size||0)}${f.at?" · แนบ "+fmtDate(f.at):""} · แตะเพื่อดู</small></button><button type="button" class="btn ghost sm" data-lfrm="${i}" aria-label="ลบไฟล์" title="ลบไฟล์นี้">✕</button></div>`).join("")||`<div class="hint" style="margin:0">${cfg.empty}</div>`;
+  box.querySelectorAll("[data-lfth]").forEach(async s=>{ const f=S.cur[+s.dataset.lfth]; if(!lfIsImg(f))return; try{ const d=await lfGet(f); if(s.isConnected)s.innerHTML=`<img src="${d}" alt="">`; }catch(e){} }); };
+ S.files=()=>S.cur.map(f=>({id:f.id,name:f.name,type:f.type,size:f.size,n:f.n,at:f.at}));
+ S.reset=list=>{ S.cur=[...(list||[])]; S.added=[]; S.removed=[]; S.saved=false; S.paint(); };
+ el(P+"-fadd").onclick=()=>el(P+"-file").click();
+ el(P+"-file").addEventListener("change",async e=>{ const fs=[...e.target.files]; e.target.value=""; const bt=el(P+"-fadd"); bt.disabled=true;
+  for(const file of fs){ try{ const m=await lfUpload(file); S.cur.push(m); S.added.push(m); S.paint(); }catch(er){ tell("<b>แนบไฟล์ไม่สำเร็จ</b><div style=\"font-size:13px;margin-top:8px\">"+esc(er.message||er)+"</div>"); } }
   bt.disabled=false; });
  w.addEventListener("click",async e=>{ const v=e.target.closest("[data-lfv]"), r=e.target.closest("[data-lfrm]");
-  if(v){ lfView(LF.cur,+v.dataset.lfv,el("l-title").value); return; }
-  if(r){ const fl=LF.cur[+r.dataset.lfrm]; if(!fl||!await ask("ลบไฟล์ “"+esc(fl.name)+"” ออกจากรายการนี้ใช่ไหมคะ?<div style=\"font-size:13px;margin-top:6px;color:var(--ink-3)\">ไฟล์จะถูกลบจริงเมื่อกด บันทึก</div>","ลบไฟล์"))return;
-   LF.cur=LF.cur.filter(x=>x!==fl); if(LF.added.includes(fl)){ LF.added=LF.added.filter(x=>x!==fl); lfDel(fl); } else LF.removed.push(fl); lfFormPaint(); } });
- el("lsave").addEventListener("click",()=>{ if(el("l-title").value.trim())LF.saved=true; },true);
- dlg.addEventListener("close",()=>{ if(LF.saved){ LF.removed.forEach(lfDel); } else LF.added.forEach(lfDel); LF.added=[]; LF.removed=[]; LF.saved=false; });
-})();
-{ const _o=openLegal; openLegal=function(L){ LF.cur=[...((L&&L.files)||[])]; LF.added=[]; LF.removed=[]; LF.saved=false; const r=_o.apply(this,arguments); lfFormPaint(); return r; }; }
+  if(v){ lfView(S.cur,+v.dataset.lfv,cfg.title()); return; }
+  if(r){ const fl=S.cur[+r.dataset.lfrm]; if(!fl||!await ask("ลบไฟล์ “"+esc(fl.name)+"” ใช่ไหมคะ?<div style=\"font-size:13px;margin-top:6px;color:var(--ink-3)\">ไฟล์จะถูกลบจริงเมื่อกด บันทึก</div>","ลบไฟล์"))return;
+   S.cur=S.cur.filter(x=>x!==fl); if(S.added.includes(fl)){ S.added=S.added.filter(x=>x!==fl); lfDel(fl); } else S.removed.push(fl); S.paint(); } });
+ el(cfg.save).addEventListener("click",()=>{ if(cfg.valid())S.saved=true; },true);
+ dlg.addEventListener("close",()=>{ if(S.saved)S.removed.forEach(lfDel); else S.added.forEach(lfDel); S.added=[]; S.removed=[]; S.saved=false; });
+ return S; }
+const LF=lfForm({dlg:"ldlg",p:"l",label:"ไฟล์แนบ / ใบรับรอง",empty:"ยังไม่มีไฟล์ — แนบรูปถ่ายใบรับรอง ไฟล์ PDF หรือไฟล์ใบรับรอง (.cer) ได้",save:"lsave",
+ anchor:()=>{ const n=el("l-note"); return n&&n.closest(".f"); }, title:()=>el("l-title").value, valid:()=>!!el("l-title").value.trim()});
+function lfFormFiles(){ return LF.files?LF.files():[]; }
+{ const _o=openLegal; openLegal=function(L){ const r=_o.apply(this,arguments); if(LF.reset)LF.reset(L&&L.files); return r; }; }
 // ---------- การ์ด ----------
 { const _c=openLegalCard; openLegalCard=function(L){ const r=_c.apply(this,arguments); try{ const fs=(L&&L.files)||[], body=el("vc-body"); if(!body)return r;
   const s=document.createElement("div"); s.className="lf-card"; s.innerHTML=`<div class="lf-ch">ไฟล์แนบ / ใบรับรอง <small>${fs.length?fs.length+" ไฟล์":"ยังไม่มี"}</small></div>`+
    (fs.length?`<div class="lf-grid">${fs.map((f,i)=>`<button type="button" class="lf-tile" data-lfopen="${L._id}" data-lfi="${i}"><span class="lf-th" data-lft="${i}">${lfIcon(f)}</span><span class="lf-tn">${esc(f.name)}</span></button>`).join("")}</div>`
     :`<div class="hint" style="margin:0">กด แก้ไข → “📎 แนบรูป / ไฟล์” เพื่อเก็บรูป/PDF ใบรับรองไว้ดูได้ทุกเครื่อง</div>`);
   body.appendChild(s); s.querySelectorAll("[data-lft]").forEach(async t=>{ const f=fs[+t.dataset.lft]; if(!lfIsImg(f))return; try{ const d=await lfGet(f); if(t.isConnected)t.innerHTML=`<img src="${d}" alt="">`; }catch(e){} }); }catch(e){ console.error(e); } return r; }; }
+// ===== เขียนบันทึก: ไฟล์แนบ + พรีวิว (แบบเดียวกับ กฎหมาย & ใบรับรอง) (v14.14.70) =====
+const NF=lfForm({dlg:"ndlg",p:"n",label:"ไฟล์แนบ",empty:"ยังไม่มีไฟล์ — แนบรูป PDF เอกสาร หรือไฟล์ประกอบบันทึกได้ (แตะชื่อไฟล์เพื่อพรีวิว)",save:"nsave",
+ anchor:()=>{ const b=el("n-body"); return b&&b.closest(".f"); }, title:()=>el("n-title").value,
+ valid:()=>!!(el("n-title").value.trim()||(NE().textContent||"").trim())});
+function nfFiles(){ return NF.files?NF.files():[]; }
+{ const _o=openNote; openNote=function(n){ const r=_o.apply(this,arguments); try{ if(NF.reset)NF.reset(n&&n.files); }catch(e){ console.error(e); } return r; }; }
+// หน้าดูบันทึก: แถบไฟล์แนบใต้เนื้อหา
+{ const _v=viewNote; viewNote=function(n){ const r=_v.apply(this,arguments); try{ let s=el("nv-files"); if(s)s.remove(); const fs=(n&&n.files)||[]; if(!fs.length)return r;
+  const b=el("nvb"); s=document.createElement("div"); s.id="nv-files"; s.className="lf-card";
+  s.innerHTML=`<div class="lf-ch">📎 ไฟล์แนบ <small>${fs.length} ไฟล์ · แตะเพื่อดู</small></div><div class="lf-grid">${fs.map((f,i)=>`<button type="button" class="lf-tile" data-nfopen="${i}"><span class="lf-th" data-nft="${i}">${lfIcon(f)}</span><span class="lf-tn">${esc(f.name)}</span></button>`).join("")}</div>`;
+  b.parentNode.insertBefore(s,el("nvtag")||b.nextSibling);
+  s.addEventListener("click",e=>{ const t=e.target.closest("[data-nfopen]"); if(t)lfView(fs,+t.dataset.nfopen,n.title||"บันทึก"); });
+  s.querySelectorAll("[data-nft]").forEach(async t=>{ const f=fs[+t.dataset.nft]; if(!lfIsImg(f))return; try{ const d=await lfGet(f); if(t.isConnected)t.innerHTML=`<img src="${d}" alt="">`; }catch(e){} }); }catch(e){ console.error(e); } return r; }; }
+// ===== กฎหมาย & ใบรับรอง: แจ้งเตือนล่วงหน้าต่อรายการ (v14.14.70) =====
+// ฟอร์ม: "แจ้งเตือนล่วงหน้า" (7–180 วัน / ไม่เตือนล่วงหน้า · ค่าเดิม 90) → สถานะ “ใกล้ครบ” ใช้ตามค่านี้
+// เตือนซ้ำเป็นจังหวะ: วันเริ่มเตือน · 30 · 14 · 7 · 3 · 1 วันก่อน · วันครบ (เฉพาะที่ไม่เกินค่าที่ตั้ง)
+// ในแอป: แถบเตือน + แจ้งเตือนเครื่อง (ครั้งเดียวต่อจังหวะ) · ปิดแอป: สรุปเช้า (Web Push) · ปฏิทิน .ics: เตือนตามจำนวนวันที่ตั้ง
+const LG_RMD_OPT=[[7,"7 วัน"],[15,"15 วัน"],[30,"30 วัน (1 เดือน)"],[45,"45 วัน"],[60,"60 วัน (2 เดือน)"],[90,"90 วัน (3 เดือน)"],[120,"120 วัน (4 เดือน)"],[180,"180 วัน (6 เดือน)"],[0,"ไม่ต้องเตือนล่วงหน้า"]];
+const lgYr=d=>fmtDate(isoOf(d))+" "+(d.getFullYear()+543);
+function lgRmdHint(){ const h=el("l-rmdh"); if(!h)return; const ex=el("l-expires").value, is=el("l-issued").value, cy=+el("l-cycle").value||0, life=el("l-life").checked;
+ const due=ex?new Date(ex):(is&&cy?addMonths(is,cy):null), r=+el("l-rmd").value;
+ if(life||!due){ h.textContent=life?"ไม่มีวันหมดอายุ — ไม่ต้องเตือน":"ใส่วันหมดอายุ หรือวันที่ออก + รอบต่ออายุ เพื่อให้ระบบคำนวณวันเตือน"; return; }
+ const st=new Date(due.getTime()-r*864e5), ms=lgMiles({rmd:r}).filter(m=>m>0&&m<r);
+ h.innerHTML=r?`ครบกำหนด <b>${lgYr(due)}</b> · เริ่มเตือน <b>${lgYr(st)}</b>${ms.length?" แล้วเตือนซ้ำ "+ms.join(" · ")+" วันก่อน":""} และวันครบกำหนด`:`ครบกำหนด <b>${lgYr(due)}</b> · เตือนเฉพาะวันครบกำหนด/เกินกำหนด`; }
+(function(){ const ex=el("l-expires"); if(!ex)return; const f=ex.closest(".f");
+ const w=document.createElement("div"); w.className="f wide"; w.innerHTML=`<label for="l-rmd">🔔 แจ้งเตือนล่วงหน้า</label><select id="l-rmd">${LG_RMD_OPT.map(([v,t])=>`<option value="${v}">${t}</option>`).join("")}</select><div class="hint" id="l-rmdh" style="margin:6px 0 0"></div>`;
+ const life=el("l-life"), lf=life&&life.closest(".f"); (lf||f).parentNode.insertBefore(w,(lf||f).nextSibling);
+ ["l-rmd","l-expires","l-issued","l-cycle","l-life"].forEach(id=>{ const x=el(id); if(x){ x.addEventListener("change",lgRmdHint); x.addEventListener("input",lgRmdHint); } }); })();
+{ const _o=openLegal; openLegal=function(L){ const r=_o.apply(this,arguments); try{ const s=el("l-rmd"), v=lgRmd(L); if(s){ if(![...s.options].some(o=>+o.value===v)){ const o=document.createElement("option"); o.value=v; o.textContent=v+" วัน"; s.insertBefore(o,s.lastElementChild); } s.value=String(v); } lgRmdHint(); }catch(e){ console.error(e); } return r; }; }
+{ const _c=openLegalCard; openLegalCard=function(L){ const r=_c.apply(this,arguments); try{ const d=legalDue(L), b=el("vc-body"); if(!b||!d||L.lifetime)return r; const v=lgRmd(L);
+  const x=document.createElement("div"); x.className="lg-rmcard"; x.innerHTML=`🔔 <b>แจ้งเตือนล่วงหน้า ${v?v+" วัน":"— ไม่เตือนล่วงหน้า"}</b>${v?` · เริ่มเตือน ${lgYr(new Date(d.getTime()-v*864e5))}`:""}`;
+  b.insertBefore(x,b.firstChild); }catch(e){} return r; }; }
+// ---------- เตือนในแอป ----------
+const LGRM_K="sw-lgrm";
+function lgDueAlerts(){ let seen={}; try{ seen=JSON.parse(localStorage.getItem(LGRM_K)||"{}"); }catch(e){}
+ const out=[], wk=Math.floor(Date.now()/(7*864e5));
+ legal.forEach(L=>{ if(L.lifetime)return; const d=legalDue(L); if(!d)return; const n=daysTo(d); let key=null;
+  if(n<0)key=L._id+"|late|"+wk+"|"+isoOf(d);                         // เกินกำหนด: เตือนสัปดาห์ละครั้ง
+  else{ const ms=lgMiles(L), m=ms.filter(x=>n<=x).pop(); if(m!==undefined)key=L._id+"|"+m+"|"+isoOf(d); }
+  if(key&&!seen[key])out.push({L,n,key}); });
+ return {out,seen}; }
+function lgAlertTick(){ if(LOADING||!DB||document.hidden||!legal.length)return; const {out,seen}=lgDueAlerts(); if(!out.length)return;
+ out.forEach(x=>seen[x.key]=Date.now()); const keep={}; Object.keys(seen).forEach(k=>{ if(Date.now()-seen[k]<400*864e5)keep[k]=seen[k]; }); try{ localStorage.setItem(LGRM_K,JSON.stringify(keep)); }catch(e){}
+ const late=out.filter(x=>x.n<0), soon=out.filter(x=>x.n>=0).sort((a,b)=>a.n-b.n);
+ const nm=a=>a.slice(0,2).map(x=>x.L.title+(x.n<0?" (เกิน "+(-x.n)+" วัน)":x.n===0?" (ครบวันนี้)":" (อีก "+x.n+" วัน)")).join(" · ")+(a.length>2?" +"+(a.length-2):"");
+ const it={ic:"⚖️",title:(soon.length?"ใบรับรองใกล้ครบ "+soon.length+" รายการ":"")+(late.length?(soon.length?" · ":"")+"เกินกำหนด "+late.length:""),body:nm([...late,...soon]),go:"ดูรายการ",tag:"skywork-lg",
+  act:()=>{ view="legal"; renderNav(); render(); }};
+ if(typeof rmBanner==="function")rmBanner(it); if(typeof rmSys==="function")rmSys(it); }
+setTimeout(lgAlertTick,7000); setInterval(lgAlertTick,30*60000); document.addEventListener("visibilitychange",()=>{ if(!document.hidden)setTimeout(lgAlertTick,1500); });
+// ไฟล์แนบที่เพิ่งแนบ/ลบในฟอร์ม = มีการเปลี่ยนแปลง (กันปิดแล้วไฟล์หายเงียบ ๆ)
+{ const _d=drDirty; drDirty=function(){ try{ const c=DR.cur; if(c&&el(c.id).open){ const S=c.id==="ndlg"?NF:c.id==="ldlg"?LF:null; if(S&&((S.added||[]).length||(S.removed||[]).length))return true; } }catch(e){} return _d.apply(this,arguments); }; }
 function gate(mode){
 gateMode=mode;
 const b=el("gatebody");

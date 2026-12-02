@@ -666,7 +666,7 @@ el("ndlg").showModal(); neState();
 el("ncancel").onclick=()=>{ const n=editingNote, back=noteBack; el("ndlg").close(); if(back&&n)viewNote(n); };
 el("nsave").onclick=async()=>{
 const d={title:el("n-title").value.trim(),kind:el("n-kind").value,date:el("n-date").value||null,
-tag:el("n-tag").value.trim(),body:ntClean(NE().innerHTML),fmt:"h",nf:NE().getAttribute("data-nf")||"",ns:+NE().getAttribute("data-ns")||0,arch:false,opened:isoOf(new Date()),color:el("n-colors").dataset.val||"",pin:el("n-pin").checked,folder:el("n-folder").value||""};
+tag:el("n-tag").value.trim(),body:ntClean(NE().innerHTML),fmt:"h",nf:NE().getAttribute("data-nf")||"",ns:+NE().getAttribute("data-ns")||0,arch:false,opened:isoOf(new Date()),color:el("n-colors").dataset.val||"",pin:el("n-pin").checked,folder:el("n-folder").value||"",files:(typeof nfFiles==="function"?nfFiles():(editingNote&&editingNote.files)||[])};
 if(editingNote&&editingNote.mtg){ d.mtg=editingNote.mtg; if(editingNote.mtgd)d.mtgd=editingNote.mtgd; }   // คงลิงก์ไปการประชุมไว้
 if(!d.title&&!(NE().textContent||"").trim()){el("n-title").focus();return;}
 if(editingNote){ const old=editingNote.body||"", prev=editingNote.hist||[];
@@ -908,7 +908,7 @@ const data={title:el("l-title").value.trim(), cat:el("l-cat").value, unit:el("l-
 person:el("l-person").value.trim(),
 comps:[...el("l-comps").querySelectorAll("input:checked")].map(i=>i.value),
 issued:el("l-issued").value||null, expires:el("l-expires").value||null,
-cycle:+el("l-cycle").value||0, lifetime:el("l-life").checked, note:el("l-note").value.trim(), files:(typeof lfFormFiles==="function"?lfFormFiles():(editingLegal&&editingLegal.files)||[])};
+cycle:+el("l-cycle").value||0, lifetime:el("l-life").checked, note:el("l-note").value.trim(), rmd:(el("l-rmd")?+el("l-rmd").value:lgRmd(editingLegal)), files:(typeof lfFormFiles==="function"?lfFormFiles():(editingLegal&&editingLegal.files)||[])};
 el("ldlg").close();
 try{ editingLegal? await DB.collection("legal").doc(editingLegal._id).set(data) : await DB.collection("legal").add(data); }
 catch(e){ const x=explainErr(e); tell("<b>"+esc(x.title)+"</b>"+(x.fix?'<div style="font-size:13px;margin-top:8px;line-height:1.7">'+x.fix+"</div>":"")); }
