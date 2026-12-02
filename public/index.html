@@ -1010,6 +1010,16 @@ body.psheet-on .psh.week .wc{min-height:380px}
 .notecard.nsel-on{box-shadow:0 0 0 3px var(--accent)}.notecard.nsel-on .nsel-ck{background:var(--accent);border-color:var(--accent)}
 .nsel-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:80;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;max-width:94vw;background:var(--card);border-radius:18px;padding:10px 14px;box-shadow:0 12px 32px rgba(18,40,70,.25),0 0 0 1px var(--line)}
 .nsel-bar b{margin-right:4px}
+/* กล่องรายการ (ดูรายการ ›): กว้างขึ้น · ข้อความยาวขึ้นบรรทัดใหม่ · สถานะไม่ถูกตัด */
+dialog#pdlg{width:min(980px,96vw)}
+#pdlg .dlg-b{max-height:calc(100vh - 190px);overflow-y:auto;overflow-x:hidden}
+#pdlgb .li{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center!important;gap:6px 14px!important;padding:12px 14px!important}
+#pdlgb .li .tx{width:auto!important;min-width:0}
+#pdlgb .li .t1{white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+#pdlgb .li .t2{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.5;font-size:12.5px}
+#pdlgb .li .pill{white-space:nowrap;justify-self:end}
+#pdlgb .li .lchev{color:var(--ink-3)}
+@media(max-width:560px){#pdlgb .li{grid-template-columns:auto minmax(0,1fr) auto}#pdlgb .li .pill{grid-column:2/4;justify-self:start}#pdlgb .li .lchev{grid-row:1;grid-column:3}}
 /* การ์ดสถิติกดดูรายการได้ */
 #view .dash>.card[data-list],#view .dash>.card[data-go],.ph-s[data-phgo],.ph-s[data-list]{cursor:pointer;transition:transform .12s,box-shadow .12s}
 #view .dash>.card[data-list]:hover,#view .dash>.card[data-go]:hover,.ph-s[data-phgo]:hover,.ph-s[data-list]:hover{transform:translateY(-2px);box-shadow:var(--sh-l)}
@@ -1603,4 +1613,4 @@ setTimeout(function(){ if(window.__skyBoot)return; var d=document.createElement(
 d.style.cssText="position:fixed;left:16px;right:16px;bottom:16px;z-index:99999;background:#fff;color:#23272c;border-radius:16px;padding:16px 18px;box-shadow:0 8px 30px rgba(0,0,0,.2);font:14px/1.7 sans-serif";
 d.innerHTML="<b>Sky Plan โหลดไม่สำเร็จ</b><br>ลองกด <b>Ctrl+Shift+R</b> (มือถือ: ปิดแอปแล้วเปิดใหม่) · ถ้ายังไม่ขึ้น ส่งข้อความนี้ให้ผู้ดูแล:<br><code style='font-size:12px;word-break:break-all'>"+(window.__errs.join(" | ")||"ไม่พบ error (ไฟล์สคริปต์อาจโหลดไม่ถึง)")+"</code>"; document.body.appendChild(d); },8000);
 </script>
-<script src="app.js?v=14.14.71"></script></body></html>
+<script src="app.js?v=14.14.72"></script></body></html>
