@@ -1010,7 +1010,7 @@ body.psheet-on .psh.week .wc{min-height:380px}
 .notecard.nsel-on{box-shadow:0 0 0 3px var(--accent)}.notecard.nsel-on .nsel-ck{background:var(--accent);border-color:var(--accent)}
 .nsel-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:80;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;max-width:94vw;background:var(--card);border-radius:18px;padding:10px 14px;box-shadow:0 12px 32px rgba(18,40,70,.25),0 0 0 1px var(--line)}
 .nsel-bar b{margin-right:4px}
-/* หน้าดูบันทึก: ปุ่มด้านล่างต้องเห็นเสมอ — เนื้อหาเลื่อนเองในกรอบ (v14.14.82) */
+/* หน้าดูบันทึก: ปุ่มด้านล่างต้องเห็นเสมอ — เนื้อหาเลื่อนเองในกรอบ (v14.14.83) */
 dialog.nvdlg[open]{display:flex;flex-direction:column;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px)}
 .nvdlg>*{flex:none}
 .nvdlg>#nvb.nrich.view{flex:1 1 auto;min-height:90px;max-height:none}
@@ -1652,4 +1652,4 @@ setTimeout(function(){ if(window.__skyBoot)return; var d=document.createElement(
 d.style.cssText="position:fixed;left:16px;right:16px;bottom:16px;z-index:99999;background:#fff;color:#23272c;border-radius:16px;padding:16px 18px;box-shadow:0 8px 30px rgba(0,0,0,.2);font:14px/1.7 sans-serif";
 d.innerHTML="<b>Sky Plan โหลดไม่สำเร็จ</b><br>ลองกด <b>Ctrl+Shift+R</b> (มือถือ: ปิดแอปแล้วเปิดใหม่) · ถ้ายังไม่ขึ้น ส่งข้อความนี้ให้ผู้ดูแล:<br><code style='font-size:12px;word-break:break-all'>"+(window.__errs.join(" | ")||"ไม่พบ error (ไฟล์สคริปต์อาจโหลดไม่ถึง)")+"</code>"; document.body.appendChild(d); },8000);
 </script>
-<script src="app.js?v=14.14.82"></script></body></html>
+<script src="app.js?v=14.14.83"></script></body></html>

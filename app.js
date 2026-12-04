@@ -44,7 +44,7 @@ document.addEventListener("focusout",()=>tipHide());
 document.addEventListener("touchstart",e=>{ _touchAt=Date.now(); const t=e.target.closest&&e.target.closest("[data-tip]"); if(t){ const p=e.touches[0]; if(_tipFor===t){tipHide();} else tipShow(t,p.clientX,p.clientY); } else tipHide(); },{passive:true});
 window.addEventListener("scroll",tipHide,{passive:true});
 document.addEventListener("keydown",e=>{ if(e.key==="Escape")tipHide(); });
-const APP_VERSION="14.14.82"; const APP_DATE="17 พ.ย. 2026";
+const APP_VERSION="14.14.83"; const APP_DATE="17 พ.ย. 2026";
 const MTH=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
 const MTHFULL=["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
 const DOW=["อา","จ","อ","พ","พฤ","ศ","ส"];
@@ -83,7 +83,7 @@ const legalDue=L=>{ if(!L)return null;
 if(L.expires)return new Date(L.expires);
 if(L.issued&&+L.cycle)return addMonths(L.issued,+L.cycle);
 return null; };
-// v14.14.82: แจ้งเตือนล่วงหน้าต่อรายการ (rmd วัน · ไม่ระบุ = 90 · 0 = ไม่ต้องเตือนล่วงหน้า)
+// v14.14.83: แจ้งเตือนล่วงหน้าต่อรายการ (rmd วัน · ไม่ระบุ = 90 · 0 = ไม่ต้องเตือนล่วงหน้า)
 const lgRmd=L=>L&&L.rmd!=null&&L.rmd!==""&&!isNaN(+L.rmd)?Math.max(0,Math.min(365,+L.rmd)):90;
 const lgMiles=L=>{ const r=lgRmd(L); return [...new Set([r,30,14,7,3,1,0])].filter(m=>m<=r).sort((a,b)=>b-a); };
 const legalState=L=>{
@@ -9746,11 +9746,13 @@ function drBar(){ const c=DR.cur; if(!c)return; const d=el(c.id); let b=d.queryS
    b.querySelector(".dr-rs").hidden=true; b.classList.remove("has"); drStore(); }); }
  return b; }
 function drArm(id){ const d=el(id); if(!d||!d.open)return; const F=DRF[id]; if(!F)return;
- DR.cur={id,key:F.key(),base:JSON.stringify(drSnap(id)),last:"",saving:false}; const b=drBar(); b.querySelector(".dr-st").textContent="💾 ร่างอัตโนมัติเปิดอยู่"; b.querySelector(".dr-rs").hidden=true; b.classList.remove("has");
+ DR.cur={id,key:F.key(),base:JSON.stringify(drSnap(id)),last:"",saving:false,touched:false}; const b=drBar(); b.querySelector(".dr-st").textContent="💾 ร่างอัตโนมัติเปิดอยู่"; b.querySelector(".dr-rs").hidden=true; b.classList.remove("has");
  const dr=drLS.get(DR.cur.key); if(dr&&dr.snap&&JSON.stringify(dr.snap)!==DR.cur.base){ b.querySelector(".dr-tx").textContent="พบร่าง"+F.label+"ที่ยังไม่ได้บันทึก ("+drHM(dr.at)+") "; b.querySelector(".dr-rs").hidden=false; b.classList.add("has"); }
  else if(dr)drLS.del(DR.cur.key); }
-function drDirty(){ const c=DR.cur; if(!c||!el(c.id).open)return false; return JSON.stringify(drSnap(c.id))!==c.base; }
-function drStore(){ const c=DR.cur; if(!c||c.saving||!el(c.id).open)return; const s=JSON.stringify(drSnap(c.id)); if(s===c.last)return; c.last=s;
+function drDirty(){ const c=DR.cur; if(!c||!el(c.id).open||!c.touched)return false; return JSON.stringify(drSnap(c.id))!==c.base; }
+function drStore(){ const c=DR.cur; if(!c||c.saving||!el(c.id).open)return; const s=JSON.stringify(drSnap(c.id));
+ if(!c.touched){ c.base=s; c.last=s; return; }   // v14.14.83: แค่เปิดดู (ยังไม่ได้แก้) → ไม่เก็บร่าง · ระบบปรับหน้าตาเอง (โหลดรูป/ฟอนต์) ไม่นับเป็นการแก้
+ if(s===c.last)return; c.last=s;
  const b=el(c.id).querySelector(".dr-bar");
  if(s===c.base){ if(!(b&&b.classList.contains("has")))drLS.del(c.key); return; }
  if(b&&b.classList.contains("has"))return;           // ยังไม่ตอบแถบกู้คืน: อย่าเขียนทับร่างเดิม
@@ -9758,6 +9760,10 @@ function drStore(){ const c=DR.cur; if(!c||c.saving||!el(c.id).open)return; cons
  if(b)b.querySelector(".dr-st").textContent=ok?"💾 เก็บร่างอัตโนมัติแล้ว "+new Date().toTimeString().slice(0,5):"⚠ ร่างใหญ่เกินเก็บอัตโนมัติ — กดบันทึกเอง"; }
 function drLater(){ clearTimeout(DR.t); DR.t=setTimeout(drStore,700); }
 Object.keys(DRF).forEach(id=>{ const d=el(id); if(!d)return; const F=DRF[id];
+ const touch=e=>{ if(e&&e.isTrusted===false)return; if(DR.cur&&DR.cur.id===id)DR.cur.touched=true; };
+ ["input","change","paste","drop","cut"].forEach(t=>d.addEventListener(t,touch,true));
+ d.addEventListener("keydown",e=>{ if(e.key&&(e.key.length===1||["Backspace","Delete","Enter","Tab"].includes(e.key))&&e.target.closest&&e.target.closest("input,textarea,[contenteditable]"))touch(e); },true);
+ d.addEventListener("click",e=>{ if(e.isTrusted&&e.target.closest&&e.target.closest(".ntool button,.ntool select,.nepop button,#n-body li,#n-colors *,[data-lfrm],.flag input,.dr-bar [data-dr=\"restore\"]"))touch(e); },true);
  d.addEventListener("input",drLater); d.addEventListener("change",drLater);
  d.addEventListener("click",e=>{ if(!DR.cur||DR.cur.id!==id)return;
   if(e.target.closest("#"+F.save)){ DR.cur.saving=true; DR.lastSaved={id,key:DR.cur.key,snap:drSnap(id),at:Date.now()}; setTimeout(()=>{ if(DR.cur&&el(id).open)DR.cur.saving=false; },500); }
@@ -10617,7 +10623,10 @@ const ntcOn=()=>{ try{ return localStorage.getItem(NTC_K)!=="0"; }catch(e){ retu
 function drResumeList(){ const out=[]; try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(!k||k.indexOf("sw-dr:ndlg:")!==0)continue;
  const v=JSON.parse(localStorage.getItem(k)||"null"); if(!v||!v.snap)continue; const age=Date.now()-new Date(v.at).getTime(); if(!(age>=0&&age<3*864e5))continue;
  const f=v.snap.f||v.snap.fields||{}, h=v.snap.h||v.snap.html||{}; const title=(f["n-title"]||"").trim(), body=String(h["n-body"]||"").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
- if(!title&&!body)continue; out.push({key:k.slice(6),at:v.at,title:title||body.slice(0,30)}); } }catch(e){} return out.sort((a,b)=>a.at<b.at?1:-1); }
+ if(!title&&!body)continue;
+ const nid=k.slice(11); if(nid!=="new"){ const n=(notes||[]).find(x=>x._id===nid); if(n){ const nb=String(n.fmt==="h"?n.body||"":esc(n.body||"")).replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/\s+/g," ").trim(), db=body.replace(/&nbsp;/g," ").replace(/\s+/g," ").trim();
+  if(nb===db&&(n.title||"").trim()===title){ localStorage.removeItem(k); i--; continue; } } }   // ร่างที่เหมือนของที่บันทึกแล้ว = เปิดดูเฉย ๆ → ล้างทิ้ง
+ out.push({key:k.slice(6),at:v.at,title:title||body.slice(0,30)}); } }catch(e){} return out.sort((a,b)=>a.at<b.at?1:-1); }
 function drResumeOpen(r){ const id=r.key.slice(5); let n=null; if(id!=="new"){ n=(notes||[]).find(x=>x._id===id); if(!n){ setFoot("ยังโหลดบันทึกนี้ไม่เสร็จ — ลองอีกครั้งในอีกสักครู่"); return; } }
  openNote(n); let t=0; const iv=setInterval(()=>{ t++; const b=document.querySelector('#ndlg .dr-bar.has [data-dr="restore"]'); if(b){ clearInterval(iv); b.click(); } else if(t>20)clearInterval(iv); },100); }
 function drResumeBar(){ if(el("ndlg")&&el("ndlg").open)return; const L=drResumeList(); const old=el("drres"); if(old)old.remove(); if(!L.length)return;
