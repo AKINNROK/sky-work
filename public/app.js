@@ -44,7 +44,7 @@ document.addEventListener("focusout",()=>tipHide());
 document.addEventListener("touchstart",e=>{ _touchAt=Date.now(); const t=e.target.closest&&e.target.closest("[data-tip]"); if(t){ const p=e.touches[0]; if(_tipFor===t){tipHide();} else tipShow(t,p.clientX,p.clientY); } else tipHide(); },{passive:true});
 window.addEventListener("scroll",tipHide,{passive:true});
 document.addEventListener("keydown",e=>{ if(e.key==="Escape")tipHide(); });
-const APP_VERSION="14.14.73"; const APP_DATE="17 พ.ย. 2026";
+const APP_VERSION="14.14.77"; const APP_DATE="17 พ.ย. 2026";
 const MTH=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
 const MTHFULL=["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
 const DOW=["อา","จ","อ","พ","พฤ","ศ","ส"];
@@ -83,7 +83,7 @@ const legalDue=L=>{ if(!L)return null;
 if(L.expires)return new Date(L.expires);
 if(L.issued&&+L.cycle)return addMonths(L.issued,+L.cycle);
 return null; };
-// v14.14.73: แจ้งเตือนล่วงหน้าต่อรายการ (rmd วัน · ไม่ระบุ = 90 · 0 = ไม่ต้องเตือนล่วงหน้า)
+// v14.14.77: แจ้งเตือนล่วงหน้าต่อรายการ (rmd วัน · ไม่ระบุ = 90 · 0 = ไม่ต้องเตือนล่วงหน้า)
 const lgRmd=L=>L&&L.rmd!=null&&L.rmd!==""&&!isNaN(+L.rmd)?Math.max(0,Math.min(365,+L.rmd)):90;
 const lgMiles=L=>{ const r=lgRmd(L); return [...new Set([r,30,14,7,3,1,0])].filter(m=>m<=r).sort((a,b)=>b-a); };
 const legalState=L=>{
@@ -3200,7 +3200,7 @@ if(!DB){ tell("ยังไม่ได้เชื่อมต่อฐาน�
 const board=spec.mode==="board";
 const pgs=board?[null]:((spec.pages&&spec.pages.length)?spec.pages:[null]);
 const ids=pgs.map(()=>inkUid()), ptpl={}; pgs.forEach((t,i)=>{ if(t)ptpl[ids[i]]=t; });
-const folder=spec.folder!==undefined?spec.folder:((R.noteFolder&&R.noteFolder!=="__none")?R.noteFolder:"");
+const folder=spec.folder!==undefined?spec.folder:((R.noteFolder&&R.noteFolder!=="__none"&&R.noteFolder!=="__pin")?R.noteFolder:"");
 const doc={title:spec.title||"",kind:INKKIND,mode:board?"board":"page",date:new Date().toISOString().slice(0,10),tag:"",color:"",pin:false,fmt:"h",body:"",pages:ids.length,pageIds:ids,ptpl,
 tpl:spec.tpl||(board?((INKDEF.board&&INKDEF.board.tpl)||"grid"):"lines"),paper:spec.paper||(INKDEF[board?"board":"book"]&&INKDEF[board?"board":"book"].paper)||"#ffffff",thumb:"",folder};
 try{ const r=await DB.collection("note").add(doc); inkOpen({...doc,_id:r.id},true); }
@@ -8402,7 +8402,7 @@ el("n-date").value=n?.date||new Date().toISOString().slice(0,10);
 el("n-tag").value=n?.tag||""; NE().innerHTML=n?ntHtml(n):""; ntHydrate(NE()); if(typeof ntFoldApply==="function")ntFoldApply(NE()); if(typeof neHideAll==="function")neHideAll(); if(typeof neHistReset==="function")neHistReset();
 el("n-pin").checked=!!n?.pin;
 el("n-folder").innerHTML=`<option value="">— ไม่อยู่ในโฟลเดอร์ —</option>`+fldTree().map(({f,d})=>`<option value="${esc(f.id)}">${"\u00a0\u00a0\u00a0".repeat(d)}📁 ${esc(f.name)}</option>`).join("");
-el("n-folder").value=n?(n.folder||""):((R.noteFolder&&R.noteFolder!=="__none")?R.noteFolder:"");
+el("n-folder").value=n?(n.folder||""):((R.noteFolder&&R.noteFolder!=="__none"&&R.noteFolder!=="__pin")?R.noteFolder:"");
 el("n-colors").innerHTML=[["","ค่าเริ่มต้น"],...TAGCOLORS.map(c=>[c,c])].map(([c])=>
 `<button type="button" class="sw1${(n?.color||"")===c?" on":""}" data-ncolor="${c}" style="${c?`background:${c}`:"background:var(--line-2)"}">${c?"":"—"}</button>`).join("");
 el("n-colors").querySelectorAll("[data-ncolor]").forEach(b=>b.onclick=()=>{
@@ -10592,6 +10592,63 @@ async function alSetPin(pin,keep){ const salt=alB64(crypto.getRandomValues(new U
    if(c.bio){ delete c.bio; alSet(c); render(); return; } try{ await alBioSetup(); setFoot("เปิดปลดล็อกด้วย Face ID / Touch ID แล้ว"); }catch(e){ tell("<b>ตั้ง Face ID / Touch ID ไม่สำเร็จ</b><div style=\"font-size:13px;margin-top:8px\">"+esc((e&&e.message)||e)+"</div>"); } render(); }; }); }; }
 // หน้าต่างอื่นที่เด้งขึ้นระหว่างล็อก ต้องไม่ทับหน้าล็อก
 { const _sm=HTMLDialogElement.prototype.showModal; HTMLDialogElement.prototype.showModal=function(){ const r=_sm.apply(this,arguments); if(AL.locked&&this.id!=="applock"&&this.id!=="gate"&&this.id!=="cdlg"){ const d=el("applock"); if(d&&d.open){ d.close(); _sm.call(d); } } return r; }; }
+// ===== บันทึก & ไอเดีย: เปิดมาเจอ “📌 ปักหมุด” ก่อน · แยกจาก “ทั้งหมด” (v14.14.75) =====
+if(R.noteFolder===undefined){ R.noteFolder="__pin"; R.notePinAuto=true; }
+const ntPinN=()=>notes.filter(n=>n.pin&&!ntArch(n)).length;
+{ const _f=noteFolderFilter; noteFolderFilter=function(n){ if(R.noteFolder==="__pin")return (R.noteArch||(R.noteQ||"").trim())?true:!!n.pin; return _f.apply(this,arguments); }; }
+{ const _b=noteFolderBar; noteFolderBar=function(){ const h=_b.apply(this,arguments), on=R.noteFolder==="__pin";
+  const chip=`<button type="button" class="fchip fchip-pin${on?" on":""}" data-fld="__pin" title="บันทึกที่ปักหมุดไว้"><span>📌 ปักหมุด</span><b>${ntPinN()}</b></button>`;
+  return h.replace('<div class="fbar" id="fbar">','<div class="fbar" id="fbar">'+chip); }; }
+// ครั้งแรกที่เปิด (ยังไม่ได้เลือกเอง) แต่ไม่มีบันทึกปักหมุด → แสดง “ทั้งหมด” แทน
+{ const _n=noteView; noteView=function(){ if(R.noteFolder==="__pin"&&R.notePinAuto&&!LOADING&&notes.length&&!ntPinN())R.noteFolder="";
+  let h=_n.apply(this,arguments); if(R.noteFolder==="__pin")h=h.replace('ยังไม่มีบันทึก — กด “เขียนบันทึก”','ยังไม่มีบันทึกที่ปักหมุด — เปิดบันทึกแล้วกด “ปักหมุด” หรือกดชิป “ทั้งหมด” เพื่อดูทุกบันทึก'); return h; }; }
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-fld]"); if(b)R.notePinAuto=false; },true);
+// ===== สมุดเขียนมือ: ปุ่ม “ซ่อน” แถบเครื่องมือ + ไม้บรรทัด (เหลือแค่ชื่อ/บันทึก/ย้อน) (v14.14.76) =====
+// ซ่อนแล้ว: เขียนต่อด้วยเครื่องมือ/สีเดิมได้ · ปุ่ม “เครื่องมือ” แสดงกลับ · จำค่าไว้ในเครื่อง · คีย์ลัด Ctrl/⌘+. สลับ
+const INKH_K="sw-inkhide";
+const inkHideOn=()=>{ try{ return localStorage.getItem(INKH_K)==="1"; }catch(e){ return false; } };
+function inkHideSet(on){ try{ localStorage.setItem(INKH_K,on?"1":"0"); }catch(e){} inkHidePaint(); }
+function inkHidePaint(){ const d=el("inkdlg"), b=el("ink-hidebtn"); if(!d||!b)return; const on=inkHideOn();
+ if(window.inkTopReset)window.inkTopReset(); d.classList.toggle("ink-hide",on);
+ b.innerHTML=on?"🧰 เครื่องมือ":"⌃ ซ่อน"; b.title=on?"แสดงแถบเครื่องมือและไม้บรรทัด (Ctrl/⌘+.)":"ซ่อนแถบเครื่องมือและไม้บรรทัด เพื่อให้มีพื้นที่เขียนมากขึ้น (Ctrl/⌘+.)"; b.setAttribute("aria-pressed",on?"true":"false");
+ const cur=document.querySelector("#ink-tools [aria-pressed=true], #ink-tools .on"), ic=el("ink-hidecur");
+ if(ic){ ic.innerHTML=on&&cur?cur.innerHTML:""; ic.hidden=!on||!cur; }
+ requestAnimationFrame(()=>{ try{ if(typeof inkApply==="function"&&ink.note)inkApply(); }catch(e){} }); }
+(function(){ const sv=el("ink-savebtn"); if(!sv)return;
+ const b=document.createElement("button"); b.type="button"; b.className="ink-t ink-hidebtn"; b.id="ink-hidebtn"; sv.after(b);
+ const c=document.createElement("span"); c.id="ink-hidecur"; c.className="ink-hidecur"; c.hidden=true; c.title="เครื่องมือที่ใช้อยู่"; b.after(c);
+ b.addEventListener("click",e=>{ e.preventDefault(); e.stopPropagation(); inkHideSet(!inkHideOn()); });
+ ["pointerdown","pointerup"].forEach(t=>b.addEventListener(t,e=>e.stopPropagation()));
+ document.addEventListener("keydown",e=>{ const d=el("inkdlg"); if(!d||!d.open)return; if((e.ctrlKey||e.metaKey)&&e.key==="."){ e.preventDefault(); inkHideSet(!inkHideOn()); } });
+ const d=el("inkdlg"); if(d)new MutationObserver(()=>{ if(d.open)inkHidePaint(); }).observe(d,{attributes:true,attributeFilter:["open"]});
+})();
+{ const _t=inkToolbar; inkToolbar=function(){ const r=_t.apply(this,arguments); try{ if(inkHideOn()){ const cur=document.querySelector("#ink-tools [aria-pressed=true], #ink-tools .on"), ic=el("ink-hidecur"); if(ic&&cur){ ic.innerHTML=cur.innerHTML; ic.hidden=false; } } }catch(e){} return r; }; }
+// ===== บันทึก & ไอเดีย: แถบโฟลเดอร์จัดใหม่ (v14.14.77) =====
+// แถวหลัก 5 ปุ่ม: 📌 ปักหมุด · 📁 ทั้งหมด · 📫 ยังไม่จัดโฟลเดอร์ · ⭕ แสดง/ซ่อนโฟลเดอร์ · 🏯 คลัง
+// โฟลเดอร์ทั้งหมด (+ โฟลเดอร์ · จัดการ · เลือกหลายรายการ) อยู่แถวล่าง แสดงเมื่อกด “แสดงโฟลเดอร์” เท่านั้น (จำค่าไว้ในเครื่อง)
+const FBO_K="sw-fldopen";
+const fbOpen=()=>{ try{ return localStorage.getItem(FBO_K)==="1"; }catch(e){ return false; } };
+noteFolderBar=function(){
+ const cur=R.noteFolder||"", arch=!!R.noteArch, inF=!!(cur&&cur!=="__none"&&cur!=="__pin"&&folderOf(cur)), open=fbOpen();
+ const act=notes.filter(n=>!ntArch(n)), nArch=notes.length-act.length;
+ const chip=(key,label,n,col,on,extra)=>`<button type="button" class="fchip${on?" on":""}${extra?" "+extra:""}" data-fld="${esc(key)}"${key&&key!=="__none"&&key!=="__pin"?` data-fdrop="${esc(key)}"`:key==="__none"?` data-fdrop=""`:""}>${col?`<i style="background:${col}"></i>`:""}<span>${label}</span><b>${n}</b></button>`;
+ const top=`<div class="fbar fbar-main" id="fbar">`+
+  chip("__pin","📌 ปักหมุด",act.filter(n=>n.pin).length,"",!arch&&cur==="__pin","fchip-pin")+
+  chip("","📁 ทั้งหมด",act.length,"",!arch&&cur==="")+
+  chip("__none","📫 ยังไม่จัดโฟลเดอร์",act.filter(n=>!n.folder||!folderOf(n.folder)).length,"",!arch&&cur==="__none")+
+  `<button type="button" class="fchip fchip-tg${open?" on":""}" id="fld-tg" aria-expanded="${open}"><span>⭕ ${open?"ซ่อนโฟลเดอร์ทั้งหมด":"แสดงโฟลเดอร์"}</span><b>${noteFolders.length}</b></button>`+
+  `<button type="button" class="fchip fchip-arch${arch?" on":""}" id="fld-arch" title="บันทึกที่เก็บเข้าคลัง"><span>🏯 คลัง</span><b>${nArch}</b></button></div>`;
+ let rows="";
+ if(inF&&!arch){ const path=fldPath(cur), kids=fldKids(cur), sub=R.noteSub!==false;
+  rows+=`<div class="fbar fbar-path" id="fbar1"><span class="fsep">📂</span>${path.map((f,i)=>(i?`<span class="fsep">›</span>`:"")+chip(f.id,esc(f.name),fldCount(f.id),f.color,i===path.length-1)).join("")}</div>`+
+   `<div class="fbar" id="fbar2">${kids.map(f=>chip(f.id,esc(f.name),fldCount(f.id),f.color,false)).join("")}${fldDepth(cur)<FLD_MAXD-1?`<button type="button" class="fchip add" id="fld-addsub">＋ โฟลเดอร์ย่อย</button>`:""}${kids.length?`<button type="button" class="fchip add" id="fld-sub" aria-pressed="${sub}">${sub?"✓ ":""}รวมบันทึกในโฟลเดอร์ย่อย</button>`:""}</div>`; }
+ if(open)rows+=`<div class="fbar fbar-flds" id="fbar3">${fldKids("").map(f=>chip(f.id,esc(f.name),fldCount(f.id),f.color,!arch&&(cur===f.id||(inF&&fldPath(cur)[0]&&fldPath(cur)[0].id===f.id)))).join("")}
+<button type="button" class="fchip add" id="fld-add">＋ โฟลเดอร์</button>${noteFolders.length?`<button type="button" class="fchip add" id="fld-mng">จัดการ</button>`:""}<button type="button" class="fchip add${NSEL.on?" on":""}" id="nsel-tg">${NSEL.on?"✓ กำลังเลือก":"☑ เลือกหลายรายการ"}</button></div>`;
+ return top+rows; };
+document.addEventListener("click",e=>{ if(!e.target.closest)return;
+ if(e.target.closest("#fbar [data-fld],#fbar1 [data-fld],#fbar2 [data-fld],#fbar3 [data-fld]")){ R.noteArch=false; return; }
+ const t=e.target.closest("#fld-tg"); if(t){ e.preventDefault(); try{ localStorage.setItem(FBO_K,fbOpen()?"0":"1"); }catch(er){} if(!fbOpen()&&NSEL.on){ NSEL.on=false; NSEL.ids.clear(); } render(); return; }
+ const a=e.target.closest("#fld-arch"); if(a){ e.preventDefault(); R.noteArch=!R.noteArch; if(R.noteArch){ R.noteFolder=""; R.notePinAuto=false; } render(); } },true);
 function gate(mode){
 gateMode=mode;
 const b=el("gatebody");

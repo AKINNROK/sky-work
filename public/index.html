@@ -1010,6 +1010,26 @@ body.psheet-on .psh.week .wc{min-height:380px}
 .notecard.nsel-on{box-shadow:0 0 0 3px var(--accent)}.notecard.nsel-on .nsel-ck{background:var(--accent);border-color:var(--accent)}
 .nsel-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:80;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;max-width:94vw;background:var(--card);border-radius:18px;padding:10px 14px;box-shadow:0 12px 32px rgba(18,40,70,.25),0 0 0 1px var(--line)}
 .nsel-bar b{margin-right:4px}
+/* หน้าดูบันทึก: ปุ่มด้านล่างต้องเห็นเสมอ — เนื้อหาเลื่อนเองในกรอบ (v14.14.77) */
+dialog.nvdlg[open]{display:flex;flex-direction:column;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px)}
+.nvdlg>*{flex:none}
+.nvdlg>#nvb.nrich.view{flex:1 1 auto;min-height:90px;max-height:none}
+.nvdlg>#nv-files{max-height:30vh;overflow-y:auto}
+.nvdlg>#nv-files .lf-grid{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
+@media(max-height:700px){.nvdlg>#nv-files .lf-th{height:64px}.nvdlg .nvt{font-size:20px;margin-top:4px}}
+.fchip.fchip-pin{font-weight:600}.fchip.fchip-pin:not(.on){background:#fff4d6;color:#8a5a00}.fchip.fchip-pin:not(.on) b{background:#ffe7a3;color:#8a5a00}
+/* บันทึก: แถบโฟลเดอร์ 5 ปุ่มหลัก */
+.fbar-main .fchip{font-weight:600}
+.fchip.fchip-tg:not(.on){background:var(--card);box-shadow:inset 0 0 0 1.5px var(--line)}
+.fchip.fchip-arch:not(.on){background:var(--paper)}
+.fbar-flds,.fbar-path,#fbar2{border-top:1px dashed var(--line);padding-top:10px;margin-top:2px}
+#view #nt-vault{display:none!important}
+/* สมุดเขียนมือ: โหมดซ่อนเครื่องมือ */
+.ink-hidebtn{white-space:nowrap}
+.ink-hidecur{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;background:var(--accent-soft);color:var(--accent);pointer-events:none}.ink-hidecur[hidden]{display:none}
+.inkdlg.ink-hide .ink-top>*:not(#ink-close):not(#ink-title):not(#ink-save):not(#ink-savebtn):not(#ink-hidebtn):not(#ink-hidecur):not(.ink-sp):not(#ink-undo):not(#ink-redo){display:none!important}
+.inkdlg.ink-hide .ink-top{min-height:0!important;flex-wrap:nowrap}
+.inkdlg.ink-hide #ink-rul,.inkdlg.ink-hide .ink-rulh,.inkdlg.ink-hide .ink-rulv,.inkdlg.ink-hide .ink-rulc{display:none!important}
 /* ===== ล็อกแอป ===== */
 dialog.applock{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;background:var(--paper);display:flex;align-items:center;justify-content:center;box-shadow:none}
 dialog.applock:not([open]){display:none}
@@ -1628,4 +1648,4 @@ setTimeout(function(){ if(window.__skyBoot)return; var d=document.createElement(
 d.style.cssText="position:fixed;left:16px;right:16px;bottom:16px;z-index:99999;background:#fff;color:#23272c;border-radius:16px;padding:16px 18px;box-shadow:0 8px 30px rgba(0,0,0,.2);font:14px/1.7 sans-serif";
 d.innerHTML="<b>Sky Plan โหลดไม่สำเร็จ</b><br>ลองกด <b>Ctrl+Shift+R</b> (มือถือ: ปิดแอปแล้วเปิดใหม่) · ถ้ายังไม่ขึ้น ส่งข้อความนี้ให้ผู้ดูแล:<br><code style='font-size:12px;word-break:break-all'>"+(window.__errs.join(" | ")||"ไม่พบ error (ไฟล์สคริปต์อาจโหลดไม่ถึง)")+"</code>"; document.body.appendChild(d); },8000);
 </script>
-<script src="app.js?v=14.14.73"></script></body></html>
+<script src="app.js?v=14.14.77"></script></body></html>
