@@ -107,7 +107,7 @@ const g=lw+3; ink.predR=[Math.max(0,Math.floor(x0-g)),Math.max(0,Math.floor(y0-g
 
 // ---------- ตำแหน่ง/ซูม ----------
 function inkApply(){
-ink.rc=null; if(!ink.ctxd){ ink.ctxd=1; try{ el("ink-over").getContext("2d",{desynchronized:true}); }catch(e){} }
+ink.rc=null; if(!ink.ctxd){ ink.ctxd=1; if(!/Android/i.test(navigator.userAgent)){ try{ el("ink-over").getContext("2d",{desynchronized:true}); }catch(e){} } }   // v14.14.84: Android + desynchronized = ชั้นโปร่งใสกลายเป็นสีดำทั้งจอ
 const st=el("ink-stage"), sw=st.clientWidth, sh=st.clientHeight; if(!sw||!sh)return;
 if(ink.board){ const pgb=el("ink-pg"); pgb.style.cssText=`left:0;top:0;width:${sw}px;height:${sh}px;--sh:none`;
 const c=el("ink-base"), dpr=Math.min(window.devicePixelRatio||1,2), bw=Math.round(sw*dpr), bh=Math.round(sh*dpr);
