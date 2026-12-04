@@ -38,11 +38,13 @@ function drBar(){ const c=DR.cur; if(!c)return; const d=el(c.id); let b=d.queryS
    b.querySelector(".dr-rs").hidden=true; b.classList.remove("has"); drStore(); }); }
  return b; }
 function drArm(id){ const d=el(id); if(!d||!d.open)return; const F=DRF[id]; if(!F)return;
- DR.cur={id,key:F.key(),base:JSON.stringify(drSnap(id)),last:"",saving:false}; const b=drBar(); b.querySelector(".dr-st").textContent="💾 ร่างอัตโนมัติเปิดอยู่"; b.querySelector(".dr-rs").hidden=true; b.classList.remove("has");
+ DR.cur={id,key:F.key(),base:JSON.stringify(drSnap(id)),last:"",saving:false,touched:false}; const b=drBar(); b.querySelector(".dr-st").textContent="💾 ร่างอัตโนมัติเปิดอยู่"; b.querySelector(".dr-rs").hidden=true; b.classList.remove("has");
  const dr=drLS.get(DR.cur.key); if(dr&&dr.snap&&JSON.stringify(dr.snap)!==DR.cur.base){ b.querySelector(".dr-tx").textContent="พบร่าง"+F.label+"ที่ยังไม่ได้บันทึก ("+drHM(dr.at)+") "; b.querySelector(".dr-rs").hidden=false; b.classList.add("has"); }
  else if(dr)drLS.del(DR.cur.key); }
-function drDirty(){ const c=DR.cur; if(!c||!el(c.id).open)return false; return JSON.stringify(drSnap(c.id))!==c.base; }
-function drStore(){ const c=DR.cur; if(!c||c.saving||!el(c.id).open)return; const s=JSON.stringify(drSnap(c.id)); if(s===c.last)return; c.last=s;
+function drDirty(){ const c=DR.cur; if(!c||!el(c.id).open||!c.touched)return false; return JSON.stringify(drSnap(c.id))!==c.base; }
+function drStore(){ const c=DR.cur; if(!c||c.saving||!el(c.id).open)return; const s=JSON.stringify(drSnap(c.id));
+ if(!c.touched){ c.base=s; c.last=s; return; }   // v14.14.83: แค่เปิดดู (ยังไม่ได้แก้) → ไม่เก็บร่าง · ระบบปรับหน้าตาเอง (โหลดรูป/ฟอนต์) ไม่นับเป็นการแก้
+ if(s===c.last)return; c.last=s;
  const b=el(c.id).querySelector(".dr-bar");
  if(s===c.base){ if(!(b&&b.classList.contains("has")))drLS.del(c.key); return; }
  if(b&&b.classList.contains("has"))return;           // ยังไม่ตอบแถบกู้คืน: อย่าเขียนทับร่างเดิม
@@ -50,6 +52,10 @@ function drStore(){ const c=DR.cur; if(!c||c.saving||!el(c.id).open)return; cons
  if(b)b.querySelector(".dr-st").textContent=ok?"💾 เก็บร่างอัตโนมัติแล้ว "+new Date().toTimeString().slice(0,5):"⚠ ร่างใหญ่เกินเก็บอัตโนมัติ — กดบันทึกเอง"; }
 function drLater(){ clearTimeout(DR.t); DR.t=setTimeout(drStore,700); }
 Object.keys(DRF).forEach(id=>{ const d=el(id); if(!d)return; const F=DRF[id];
+ const touch=e=>{ if(e&&e.isTrusted===false)return; if(DR.cur&&DR.cur.id===id)DR.cur.touched=true; };
+ ["input","change","paste","drop","cut"].forEach(t=>d.addEventListener(t,touch,true));
+ d.addEventListener("keydown",e=>{ if(e.key&&(e.key.length===1||["Backspace","Delete","Enter","Tab"].includes(e.key))&&e.target.closest&&e.target.closest("input,textarea,[contenteditable]"))touch(e); },true);
+ d.addEventListener("click",e=>{ if(e.isTrusted&&e.target.closest&&e.target.closest(".ntool button,.ntool select,.nepop button,#n-body li,#n-colors *,[data-lfrm],.flag input,.dr-bar [data-dr=\"restore\"]"))touch(e); },true);
  d.addEventListener("input",drLater); d.addEventListener("change",drLater);
  d.addEventListener("click",e=>{ if(!DR.cur||DR.cur.id!==id)return;
   if(e.target.closest("#"+F.save)){ DR.cur.saving=true; DR.lastSaved={id,key:DR.cur.key,snap:drSnap(id),at:Date.now()}; setTimeout(()=>{ if(DR.cur&&el(id).open)DR.cur.saving=false; },500); }
