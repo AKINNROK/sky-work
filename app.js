@@ -44,7 +44,7 @@ document.addEventListener("focusout",()=>tipHide());
 document.addEventListener("touchstart",e=>{ _touchAt=Date.now(); const t=e.target.closest&&e.target.closest("[data-tip]"); if(t){ const p=e.touches[0]; if(_tipFor===t){tipHide();} else tipShow(t,p.clientX,p.clientY); } else tipHide(); },{passive:true});
 window.addEventListener("scroll",tipHide,{passive:true});
 document.addEventListener("keydown",e=>{ if(e.key==="Escape")tipHide(); });
-const APP_VERSION="14.14.84"; const APP_DATE="17 พ.ย. 2026";
+const APP_VERSION="14.14.86"; const APP_DATE="4 ธ.ค. 2026";
 const MTH=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
 const MTHFULL=["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
 const DOW=["อา","จ","อ","พ","พฤ","ศ","ส"];
@@ -83,7 +83,8 @@ const legalDue=L=>{ if(!L)return null;
 if(L.expires)return new Date(L.expires);
 if(L.issued&&+L.cycle)return addMonths(L.issued,+L.cycle);
 return null; };
-// v14.14.84: แจ้งเตือนล่วงหน้าต่อรายการ (rmd วัน · ไม่ระบุ = 90 · 0 = ไม่ต้องเตือนล่วงหน้า)
+// v14.14.85: แจ้งเตือนล่วงหน้าต่อรายการ (rmd วัน · ไม่ระบุ = 90 · 0 = ไม่ต้องเตือนล่วงหน้า)
+// v14.14.86: ระบายสี 40 แบบใหม่ไม่ซ้ำกัน (สัตว์/ทะเล/ดอกไม้/วิว/ของใช้/ลวดลาย) + “ภาพของฉัน” อัปโหลดภาพระบายสีเอง แปลงเป็นลายเส้นอัตโนมัติ
 const lgRmd=L=>L&&L.rmd!=null&&L.rmd!==""&&!isNaN(+L.rmd)?Math.max(0,Math.min(365,+L.rmd)):90;
 const lgMiles=L=>{ const r=lgRmd(L); return [...new Set([r,30,14,7,3,1,0])].filter(m=>m<=r).sort((a,b)=>b-a); };
 const legalState=L=>{
@@ -3200,9 +3201,9 @@ if(!DB){ tell("ยังไม่ได้เชื่อมต่อฐาน�
 const board=spec.mode==="board";
 const pgs=board?[null]:((spec.pages&&spec.pages.length)?spec.pages:[null]);
 const ids=pgs.map(()=>inkUid()), ptpl={}; pgs.forEach((t,i)=>{ if(t)ptpl[ids[i]]=t; });
-const folder=spec.folder!==undefined?spec.folder:((R.noteFolder&&R.noteFolder!=="__none"&&R.noteFolder!=="__pin")?R.noteFolder:"");
+const folder=spec.art?"":(spec.folder!==undefined?spec.folder:((R.noteFolder&&R.noteFolder!=="__none"&&R.noteFolder!=="__pin")?R.noteFolder:""));
 const doc={title:spec.title||"",kind:INKKIND,mode:board?"board":"page",date:new Date().toISOString().slice(0,10),tag:"",color:"",pin:false,fmt:"h",body:"",pages:ids.length,pageIds:ids,ptpl,
-tpl:spec.tpl||(board?((INKDEF.board&&INKDEF.board.tpl)||"grid"):"lines"),paper:spec.paper||(INKDEF[board?"board":"book"]&&INKDEF[board?"board":"book"].paper)||"#ffffff",thumb:"",folder};
+tpl:spec.tpl||(board?((INKDEF.board&&INKDEF.board.tpl)||"grid"):"lines"),paper:spec.paper||(INKDEF[board?"board":"book"]&&INKDEF[board?"board":"book"].paper)||"#ffffff",thumb:"",folder,...(spec.art?{art:1}:{})};
 try{ const r=await DB.collection("note").add(doc); inkOpen({...doc,_id:r.id},true); }
 catch(e){ const x=explainErr(e); tell("<b>"+esc(x.title)+"</b>"); }
 }
@@ -3720,8 +3721,8 @@ const COL_DEFS=[
 INK_TPLS.push(...COL_DEFS.map((d,i)=>({k:"col"+(i+1),n:d[1],g:"ระบายสี",d:d[2],need:""})));
 const colRng=s=>{ let a=s>>>0; return ()=>{ a=(a+0x6D2B79F5)|0; let t=Math.imul(a^(a>>>15),1|a); t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; }; };
 function inkColDraw(ctx,key,k){
- const idx=+String(key).slice(3); const def=COL_DEFS[idx-1]; if(!def)return; const kind=def[0][0], v=+def[0].slice(1);
- const rnd=colRng(idx*7919+31), R=(a,b)=>a+(b-a)*rnd(), RI=(a,b)=>Math.floor(R(a,b+1)), PICK=a=>a[Math.floor(rnd()*a.length)];
+ const isNew=/^cn\d+$/.test(String(key)); const idx=isNew?+String(key).slice(2):+String(key).slice(3); const def=isNew?["cn"+idx]:COL_DEFS[idx-1]; if(!def)return; const kind=isNew?"N":def[0][0], v=isNew?idx:+def[0].slice(1);
+ const rnd=colRng(isNew?idx*104729+977:idx*7919+31), R=(a,b)=>a+(b-a)*rnd(), RI=(a,b)=>Math.floor(R(a,b+1)), PICK=a=>a[Math.floor(rnd()*a.length)];
  const TAU=Math.PI*2, INK="#1f2328";
  ctx.save(); ctx.lineJoin="round"; ctx.lineCap="round"; ctx.strokeStyle=INK;
  const W=w=>{ ctx.lineWidth=Math.max(.5,w*k); };
@@ -3790,6 +3791,8 @@ function inkColDraw(ctx,key,k){
  // ---------- รูปทรงทั่วไป ----------
  const heartPath=(cx,cy,s)=>{ M(cx,cy+s*.95); C(cx-s*1.25,cy+s*.2,cx-s*1.05,cy-s*.85,cx,cy-s*.35); C(cx+s*1.05,cy-s*.85,cx+s*1.25,cy+s*.2,cx,cy+s*.95); ctx.closePath(); };
  function cloud(x,y,w){ const cs=[[0,0,.32],[.3,-.12,.36],[.62,0,.3],[.86,.05,.22],[.15,.12,.25],[.48,.12,.28]]; W(5); cs.forEach(([a,b,c])=>circ(x+a*w,y+b*w,c*w*.55,false)); ctx.fillStyle="#fff"; cs.forEach(([a,b,c])=>{ B(); A(x+a*w,y+b*w,c*w*.55); ctx.fill(); }); W(1.2); for(let i=0;i<3;i++){ B(); const sx=x+R(.1,.6)*w, sy=y+R(-.05,.08)*w; for(let a=0;a<TAU*1.8;a+=.3){ const rr=a/(TAU*1.8)*w*.08; const px=sx+Math.cos(a)*rr, py=sy+Math.sin(a)*rr; a?L(px,py):M(px,py); } ctx.stroke(); } }
+ // ---------- ชุดใหม่ (cn*) → 05c5-ink-color2.js ----------
+ if(kind==="N"){ ctx.fillStyle="#fff"; try{ inkCol2Draw({ctx,k,R,RI,PICK,rnd,TAU,INK,W,B,M,L,Q,C,A,FS,circ,dot,clip,pat,PATS,petal,flower,leaf,mandala,frame,heartPath,cloud},v); }catch(e){ console.error(e); } ctx.restore(); return; }
  // ---------- วาดตามแบบ ----------
  ctx.fillStyle="#fff";
  if(kind==="m"){ const fr=v%3===0, bgDots=v%4===1; if(fr){ frame(40,0); W(1.4); for(const [x,y] of [[90,90],[910,90],[90,1324],[910,1324]]){ circ(x,y,22,"#fff"); dot(x,y,5); } }
@@ -3877,16 +3880,16 @@ async function inkBoardAddSheet(key,title){ if(!ink.note||!ink.board)return; ink
 // แกลเลอรี: เพิ่มกลุ่ม “ระบายสี” · โหมดกระดาน = หน้าเปล่า A4 + ระบายสี
 { const _p=inkGalleryPaint; inkGalleryPaint=function(){ const r=_p.apply(this,arguments); try{ const body=el("tg-body"), sel=inkG.sel;
   const card=(k,n,d,img)=>`<button type="button" class="tg-c${sel===k?" on":""}" data-tg="${k}">${img?`<img src="${img}" alt="" loading="lazy">`:""}<b>${esc(n)}</b><small>${esc(d||"")}</small></button>`;
-  const cols=INK_TPLS.filter(t=>t.g==="ระบายสี").map(t=>card(t.k,t.n,t.d,inkTplPreview(t.k))).join("");
-  if(inkG.mode==="board"){ body.innerHTML=`<div class="tg-sec">หน้าเปล่า</div><div class="tg-grid">${card("a4blank","หน้าเปล่า A4","กรอบกระดาษขาว ขนาด A4",inkTplPreview("blank"))}</div><div class="tg-sec">ระบายสี · ${COL_DEFS.length} แบบ</div><div class="tg-grid">${cols}</div>`;
+  const cols=colGal().map(t=>card(t.k,t.n,t.d,inkTplPreview(t.k))).join("");
+  if(inkG.mode==="board"){ body.innerHTML=`<div class="tg-sec">หน้าเปล่า</div><div class="tg-grid">${card("a4blank","หน้าเปล่า A4","กรอบกระดาษขาว ขนาด A4",inkTplPreview("blank"))}</div><div class="tg-sec">ระบายสี · ${COL_N} แบบ</div><div class="tg-grid">${cols}</div>`;
    el("tg-ok").textContent="วางลงกระดาน"; el("tg-h").textContent="เพิ่มหน้าลงกระดานกว้าง"; return r; }
-  const opt=body.querySelector(".tg-opt"), sec=document.createElement("div"); sec.innerHTML=`<div class="tg-sec">ระบายสี · ${COL_DEFS.length} แบบ</div><div class="tg-grid">${cols}</div>`;
+  const opt=body.querySelector(".tg-opt"), sec=document.createElement("div"); sec.innerHTML=`<div class="tg-sec">ระบายสี · ${COL_N} แบบ</div><div class="tg-grid">${cols}</div>`;
   [...sec.childNodes].forEach(n=>body.insertBefore(n,opt||null)); }catch(e){ console.error(e); } return r; }; }
 (function(){ const ok=el("tg-ok"); if(!ok)return; ok.addEventListener("click",e=>{ if(inkG.mode!=="board")return; e.stopImmediatePropagation(); e.preventDefault(); const sel=inkG.sel; el("inktpl").close();
- if(sel==="a4blank")inkBoardAddSheet("a4blank","หน้าเปล่า A4"); else if(/^col\d+$/.test(sel))inkBoardAddSheet(sel,INK_TPLN(sel)); },true); })();
+ if(sel==="a4blank")inkBoardAddSheet("a4blank","หน้าเปล่า A4"); else if(/^(col\d+|cn\d+)$/.test(sel))inkBoardAddSheet(sel,INK_TPLN(sel)); },true); })();
 function inkBoardGallery(){ inkG.mode="board"; inkG.sel="col1"; inkGalleryPaint(); el("inktpl").showModal(); }
 { const _m=inkTplMenu; inkTplMenu=function(a){ const r=_m.apply(this,arguments); try{ if(!ink.board)return r; const p=el("ink-pop"); if(!p||p.hidden)return r;
-  const box=document.createElement("div"); box.innerHTML=`<div class="ink-ph">เพิ่มหน้าลงกระดาน</div><div class="ink-row"><button type="button" class="ink-opt" data-icsheet="a4blank">📄 หน้าเปล่า A4</button><button type="button" class="ink-opt" data-icsheet="gal">🎨 หน้าระบายสี (${COL_DEFS.length} แบบ)…</button></div>`;
+  const box=document.createElement("div"); box.innerHTML=`<div class="ink-ph">เพิ่มหน้าลงกระดาน</div><div class="ink-row"><button type="button" class="ink-opt" data-icsheet="a4blank">📄 หน้าเปล่า A4</button><button type="button" class="ink-opt" data-icsheet="gal">🎨 หน้าระบายสี (${COL_N} แบบ)…</button></div>`;
   p.insertBefore(box,p.firstChild); box.addEventListener("click",e=>{ const b=e.target.closest("[data-icsheet]"); if(!b)return; e.stopPropagation(); inkClosePop();
    if(b.dataset.icsheet==="a4blank")inkBoardAddSheet("a4blank","หน้าเปล่า A4"); else inkBoardGallery(); }); }catch(e){ console.error(e); } return r; }; }
 // ===== สอนวาดภาพ: 28 บท จากเริ่มต้นถึงมืออาชีพ (v14.14.81) =====
@@ -4064,16 +4067,226 @@ function inkLessonDraw(ctx,key,k){ const i=+String(key).slice(3), L=LES[i-1]; if
     sec.innerHTML=`<div class="tg-sec">สอนวาดภาพ · ${LES.length} บท</div><div class="tg-grid">${INK_TPLS.filter(t=>t.g==="สอนวาดภาพ").map(t=>`<button type="button" class="tg-c${sel===t.k?" on":""}" data-tg="${t.k}"><img src="${inkTplPreview(t.k)}" alt="" loading="lazy"><b>${esc(t.n)}</b><small>${esc(t.d)}</small></button>`).join("")}</div>`;
     [...sec.childNodes].forEach(n=>body.insertBefore(n,opt||null)); return r; }
    const body=el("tg-body"), sel=inkG.sel, card=t=>`<button type="button" class="tg-c${sel===t.k?" on":""}" data-tg="${t.k}"><img src="${inkTplPreview(t.k)}" alt="" loading="lazy"><b>${esc(t.n)}</b><small>${esc(t.d||"")}</small></button>`;
-   if(inkG.mode==="color"){ body.innerHTML=`<div class="tg-sec">หน้าระบายสี · ${COL_DEFS.length} แบบ — เลือกแล้วใช้เครื่องมือ 🪣 ถังสี / ปากกา / ไฮไลต์ ระบายได้เลย</div><div class="tg-grid">${INK_TPLS.filter(t=>t.g==="ระบายสี").map(card).join("")}</div>`; el("tg-h").textContent="ระบายสี — เลือกภาพ"; el("tg-ok").textContent="เริ่มระบายสี"; return r; }
+   if(inkG.mode==="color"){ body.innerHTML=`<div class="tg-sec">หน้าระบายสี · ${COL_N} แบบ — เลือกแล้วใช้เครื่องมือ 🪣 ถังสี / ปากกา / ไฮไลต์ ระบายได้เลย</div><div class="tg-grid">${colGal().map(card).join("")}</div>`; el("tg-h").textContent="ระบายสี — เลือกภาพ"; el("tg-ok").textContent="เริ่มระบายสี"; return r; }
    let h=`<div class="tg-sec">หลักสูตรเต็ม</div><div class="tg-grid"><button type="button" class="tg-c${sel==="lesall"?" on":""}" data-tg="lesall"><span class="tg-board">📚</span><b>สมุดฝึกวาดครบ ${LES.length} บท</b><small>ระดับ 1–6 · เริ่มต้นถึงมืออาชีพ</small></button></div>`;
    for(let lv=1;lv<=6;lv++)h+=`<div class="tg-sec">${LES_LV[lv]}</div><div class="tg-grid">${INK_TPLS.filter(t=>t.g==="สอนวาดภาพ"&&t.lv===lv).map(card).join("")}</div>`;
    body.innerHTML=h; el("tg-h").textContent="สอนวาดภาพ — เลือกบทเรียน"; el("tg-ok").textContent=sel==="lesall"?"สร้างสมุดฝึกครบทุกบท":"เริ่มบทนี้"; }catch(e){ console.error(e); } return r; }; }
 (function(){ const ok=el("tg-ok"); if(!ok)return; ok.addEventListener("click",e=>{ const m=inkG.mode; if(m!=="lesson"&&m!=="color")return; e.stopImmediatePropagation(); e.preventDefault(); const sel=inkG.sel; el("inktpl").close();
- if(m==="color"){ if(/^col\d+$/.test(sel))inkNew({mode:"page",tpl:"blank",pages:[{k:sel}],title:"ระบายสี: "+INK_TPLN(sel)}); return; }
- if(sel==="lesall")inkNew({mode:"page",tpl:"blank",pages:LES.map((_,i)=>({k:"les"+(i+1)})),title:"สมุดฝึกวาดภาพ (ครบ "+LES.length+" บท)"});
- else if(/^les\d+$/.test(sel))inkNew({mode:"page",tpl:"blank",pages:[{k:sel}],title:"ฝึกวาด: "+INK_TPLN(sel)}); },true); })();
+ if(m==="color"){ if(/^(col\d+|cn\d+)$/.test(sel))inkNew({mode:"page",tpl:"blank",art:1,pages:[{k:sel}],title:"ระบายสี: "+INK_TPLN(sel)}); return; }
+ if(sel==="lesall")inkNew({mode:"page",tpl:"blank",art:1,pages:LES.map((_,i)=>({k:"les"+(i+1)})),title:"สมุดฝึกวาดภาพ (ครบ "+LES.length+" บท)"});
+ else if(/^les\d+$/.test(sel))inkNew({mode:"page",tpl:"blank",art:1,pages:[{k:sel}],title:"ฝึกวาด: "+INK_TPLN(sel)}); },true); })();
 function inkLessonGallery(){ inkG.mode="lesson"; inkG.sel="lesall"; inkGalleryPaint(); el("inktpl").showModal(); }
 function inkColorGallery(){ inkG.mode="color"; inkG.sel="col1"; inkGalleryPaint(); el("inktpl").showModal(); }
+// ===== หน้าระบายสี ชุดใหม่ 40 แบบ “ไม่ซ้ำกัน” (v14.14.86) =====
+// แต่ละแบบคนละเรื่อง: สัตว์ · ทะเล · ดอกไม้ · ของใช้ · วิว · ลวดลาย — ลายเส้นแบบ doodle/zentangle เต็มหน้า
+// ใช้ชุดเดิมที่ไม่ซ้ำกัน 13 แบบ (col*) + วาดใหม่ 27 แบบ (cn*) · หน้าเก่าที่เคยใช้ col* ยังแสดงเหมือนเดิม
+const COL_NEW=[["นกฮูกลายดอกไม้","นกฮูกบนกิ่งไม้ ขนลวดลาย"],["แมวลายเซน","แมวนั่ง ตัวเป็นแถบลาย"],["หางวาฬ & คลื่น","วาฬดำน้ำ คลื่นซ้อนชั้น"],["เต่าทะเล","กระดองหกเหลี่ยม ฟองน้ำ"],["หอยทากในสวน","เปลือกก้นหอย เห็ด ดอกไม้"],["แมงกะพรุน","ร่มลาย หนวดพลิ้ว"],["แมลงปอ","ปีกตาข่าย ดอกไม้"],["เต่าทองบนใบไม้","ใบไม้ใหญ่ เต่าทองจุด"],["ขนนกยูง","ตานกยูง ขนแผ่"],["แจกันดอกไม้","แจกันลาย ช่อดอกไม้"],["กระบองเพชรในกระถาง","กระถางลาย 3 ใบ"],["ใบมอนสเตอร่า","ใบเว้า ดอกไม้เขตร้อน"],["ต้นไม้แห่งชีวิต","ต้นไม้ในวงกลม รากแผ่"],["ป่าเห็ด","เห็ดหลายแบบ หญ้า หิ่งห้อย"],["ทะเลสาบใต้แสงจันทร์","จันทร์เต็มดวง สน ภูเขา"],["เรือใบกลางทะเล","ใบเรือลาย คลื่น นกนางนวล"],["บอลลูนลมร้อน","บอลลูน 3 ลูก เมฆ"],["ประภาคาร","หอคอยลายแถบ หิน คลื่น"],["หมู่บ้านบนเนิน","บ้านหลังคาลาย ต้นไม้"],["เมืองยามค่ำ","ตึกสูงหน้าต่างลาย จันทร์"],["กาน้ำชา & ถ้วย","ชุดน้ำชาลวดลาย"],["เกล็ดหิมะ","เกล็ดหิมะ 7 แบบไม่ซ้ำ"],["ลายเพสลีย์","หยดน้ำม้วน ลายซ้อน"],["พระอาทิตย์ & พระจันทร์","ดวงอาทิตย์ จันทร์เสี้ยว ดาว"],["ตาข่ายดักฝัน","ห่วง ใยแมงมุม ขนนก"],["ทานตะวัน","ดอกใหญ่ เมล็ดเกลียว"],["ปลาหมึกยักษ์","หนวด 8 เส้น ปุ่มดูด"]];
+const COL_KEEP=[["col1","แมนดาลาดอกไม้","วงกลมซ้อนชั้น"],["col3","แมนดาลาในกรอบ","กรอบ + จุดมุม"],["col13","เซนแทงเกิลตาราง","ช่องลวดลายหลากแบบ"],["col17","วงกลมซ้อนลาย","วงกลมบนพื้นเกล็ด"],["col19","ชั้นคลื่นลวดลาย","แถบคลื่นคนละลาย"],["col23","ภูเขา & เนินลาย","เมฆ ดวงอาทิตย์ ต้นไม้"],["col26","สวนดอกไม้","ดอกไม้หลายขนาด"],["col31","ผีเสื้อ","ปีกลวดลายสมมาตร"],["col33","ปลาลวดลาย","ปลาเกล็ด สาหร่าย"],["col34","ฝูงปลา","ปลา 3 ตัว ฟองน้ำ"],["col35","หัวใจลวดลาย","หัวใจใหญ่ + ลายในแถบ"],["col37","ดาวเรขาคณิต","ดาวหมุนซ้อน"],["col39","ขนนกลายเส้น","ขนนกแบ่งช่องลาย"]];
+// ชุดเก่า: ซ่อนจากแกลเลอรี (ยังวาดได้สำหรับหน้าที่เคยใช้) · ชุดที่เก็บไว้: เปลี่ยนชื่อให้ชัด
+INK_TPLS.forEach(t=>{ if(/^col\d+$/.test(t.k)){ const kp=COL_KEEP.find(x=>x[0]===t.k); if(kp){ t.n=kp[1]; t.d=kp[2]; t.g="ระบายสี"; } else t.g="ระบายสี (ชุดเก่า)"; } });
+INK_TPLS.push(...COL_NEW.map((d,i)=>({k:"cn"+(i+1),n:d[0],g:"ระบายสี",d:d[1],need:""})));
+// ลำดับในแกลเลอรี: สลับหมวดให้ดูหลากหลาย
+const COL_ORDER=["cn1","col1","cn3","cn26","cn2","col23","cn9","cn17","cn4","col31","cn13","cn15","cn6","col17","cn10","cn18","cn5","col35","cn12","cn20","cn27","col19","cn7","cn16","cn11","col37","cn8","cn19","cn14","col26","cn21","col13","cn22","col33","cn23","cn24","col3","cn25","col34","col39"];
+const COL_N=COL_ORDER.length;
+const colGal=()=>COL_ORDER.map(k=>INK_TPLS.find(t=>t.k===k)).filter(Boolean);
+function inkCol2Draw(K,n){ const {ctx,k,R,RI,PICK,rnd,TAU,W,B,M,L,Q,C,A,FS,circ,dot,clip,pat,PATS,petal,flower,leaf,mandala,frame,heartPath,cloud}=K;
+ const ell=(x,y,rx,ry,rot,f)=>{ B(); ctx.ellipse(x*k,y*k,Math.max(.1,rx*k),Math.max(.1,ry*k),rot||0,0,TAU); FS(f); };
+ const poly=(pts,f)=>{ B(); pts.forEach(([x,y],i)=>i?L(x,y):M(x,y)); ctx.closePath(); FS(f); };
+ const sp=(x,y,r,turns)=>{ B(); for(let a=0;a<TAU*turns;a+=.2){ const rr=a/(TAU*turns)*r, px=x+Math.cos(a)*rr, py=y+Math.sin(a)*rr; a?L(px,py):M(px,py); } ctx.stroke(); };
+ const star=(x,y,r,pts,f)=>{ B(); for(let i=0;i<=pts*2;i++){ const a=i/(pts*2)*TAU-Math.PI/2, rr=i%2?r*.45:r; i?L(x+Math.cos(a)*rr,y+Math.sin(a)*rr):M(x+Math.cos(a)*rr,y+Math.sin(a)*rr); } ctx.closePath(); FS(f); };
+ // เติมลายเป็นแถบภายในรูปทรง (แบบ zentangle)
+ const zen=(path,x0,y0,x1,y1,nb,dir,ps)=>{ W(3); B(); path(); FS("#fff"); const P=ps||PATS; const cut=[]; for(let i=1;i<nb;i++)cut.push(i/nb);
+  clip(path,()=>{ for(let i=0;i<nb;i++){ const t0=i/nb, t1=(i+1)/nb; ctx.save(); B(); if(dir==="v")ctx.rect((x0+(x1-x0)*t0)*k,y0*k,(x1-x0)/nb*k,(y1-y0)*k); else ctx.rect(x0*k,(y0+(y1-y0)*t0)*k,(x1-x0)*k,(y1-y0)/nb*k); ctx.clip(); pat(P[(i*5+n*3)%P.length],x0,y0,x1,y1,R(14,22)); ctx.restore(); }
+   W(2.6); cut.forEach((t,i)=>{ B(); if(dir==="v"){ const x=x0+(x1-x0)*t; M(x,y0); for(let y=y0;y<=y1;y+=20)L(x+Math.sin(y/40+i)*8,y); } else { const y=y0+(y1-y0)*t; M(x0,y); for(let x=x0;x<=x1;x+=20)L(x,y+Math.sin(x/45+i)*9); } ctx.stroke(); }); });
+  W(3.4); B(); path(); ctx.stroke(); };
+ // พื้นหลังเต็มหน้าแบบ doodle (วาดก่อน แล้วตัวหลักเติมขาวทับ)
+ const doodle=(dens,kinds)=>{ const ks=kinds||["fl","ci","sp","lf","dt","st"]; for(let i=0;i<dens;i++){ const x=R(20,980), y=R(20,1394), t=PICK(ks); W(1.8);
+   if(t==="fl")flower(x,y,R(22,46),{n:RI(5,8),layers:1,vein:false}); else if(t==="ci"){ circ(x,y,R(8,20),"#fff"); circ(x,y,R(3,6),false); } else if(t==="sp")sp(x,y,R(12,22),2.2); else if(t==="lf")leaf(x,y,R(0,TAU),R(40,80),R(10,18)); else if(t==="dt")dot(x,y,R(2,4)); else if(t==="st")star(x,y,R(10,18),5,"#fff"); else if(t==="hr"){ B(); heartPath(x,y,R(14,26)); FS("#fff"); } } };
+ const waves=(y0,nb,amp)=>{ for(let r=0;r<nb;r++){ const yy=y0+r*(1414-y0)/nb, f=x=>yy+Math.sin(x/(70+r*9)+r)*amp; clip(()=>{ M(0,f(0)); for(let x=0;x<=1000;x+=10)L(x,f(x)); L(1000,1414); L(0,1414); ctx.closePath(); },()=>pat(["wave","scales","dots","hlines","circles","stipple","zig"][(r+n)%7],0,yy-amp*2,1000,1414,R(16,24))); W(3); B(); M(0,f(0)); for(let x=0;x<=1000;x+=10)L(x,f(x)); ctx.stroke(); } };
+ const ribbon=(f,w0,w1,N)=>{ const L_=[],Rt=[]; for(let i=0;i<=N;i++){ const t=i/N, [x,y]=f(t), [x2,y2]=f(Math.min(1,t+.01)), dx=x2-x, dy=y2-y, l=Math.hypot(dx,dy)||1, w=w0+(w1-w0)*t; L_.push([x-dy/l*w,y+dx/l*w]); Rt.push([x+dy/l*w,y-dx/l*w]); } poly([...L_,...Rt.reverse()],"#fff"); return {L:L_,R:Rt}; };
+ const tear=(cx,cy,s,rot)=>()=>{ const c=Math.cos(rot||0), si=Math.sin(rot||0), P=(x,y)=>[cx+(x*c-y*si)*s,cy+(x*si+y*c)*s]; M(...P(0,-1)); C(...P(.6,-.35),...P(.75,.55),...P(0,.75)); C(...P(-.75,.55),...P(-.6,-.35),...P(0,-1)); ctx.closePath(); };
+ switch(n){
+ case 1:{ /* นกฮูก */ doodle(70,["fl","lf","ci","dt"]); W(5); B(); M(60,1150); C(300,1110,700,1190,960,1130); ctx.stroke(); for(let i=0;i<7;i++)leaf(R(80,900),R(1110,1180),R(-.8,.8)+(i%2?Math.PI:0),R(60,110),R(16,26));
+  const body=()=>{ ctx.ellipse(500*k,770*k,270*k,350*k,0,0,TAU); }; zen(body,230,420,770,1120,6,"h",["scales","scales","dots","zig","circles","wave"]);
+  [-1,1].forEach(s=>{ const wing=()=>{ ctx.ellipse((500+s*215)*k,830*k,90*k,230*k,s*.18,0,TAU); }; W(3); B(); wing(); FS("#fff"); clip(wing,()=>pat("hatch2",500+s*215-100,580,500+s*215+100,1080,16)); W(3); B(); wing(); ctx.stroke(); });
+  poly([[300,430],[340,290],[420,400]],"#fff"); poly([[700,430],[660,290],[580,400]],"#fff"); ell(500,520,240,170,0,"#fff");
+  [410,590].forEach(x=>{ circ(x,520,105,"#fff"); flower(x,520,98,{n:14,t:"point",layers:1,vein:false}); circ(x,520,46,"#fff"); circ(x,520,26,"#1f2328"); circ(x+9,511,8,"#fff"); });
+  poly([[480,600],[520,600],[500,650]],"#fff"); [440,500,560].forEach(x=>{ W(4); B(); M(x,1120); L(x-12,1160); M(x,1120); L(x+12,1160); M(x,1120); L(x,1165); ctx.stroke(); }); break; }
+ case 2:{ /* แมว */ doodle(55,["hr","ci","dt","st"]);
+  const body=()=>{ M(500,560); C(300,580,250,900,270,1150); C(280,1260,720,1260,730,1150); C(750,900,700,580,500,560); ctx.closePath(); };
+  W(4); B(); M(700,1150); C(880,1150,900,950,820,880); C(790,850,760,880,790,900); C(850,960,830,1100,700,1110); ctx.stroke();
+  zen(body,250,560,750,1260,7,"h"); const head=()=>{ ctx.ellipse(500*k,470*k,190*k,160*k,0,0,TAU); }; W(3.4); B(); head(); FS("#fff");
+  poly([[340,390],[350,230],[440,330]],"#fff"); poly([[660,390],[650,230],[560,330]],"#fff"); W(1.6); poly([[360,370],[365,270],[420,335]],"#fff"); poly([[640,370],[635,270],[580,335]],"#fff"); W(3.4); B(); head(); FS("#fff");
+  [430,570].forEach(x=>{ B(); M(x-40,460); Q(x,410,x+40,460); Q(x,500,x-40,460); FS("#fff"); ell(x,460,10,26,0,"#1f2328"); }); poly([[485,510],[515,510],[500,528]],"#1f2328");
+  W(2); B(); M(500,528); Q(480,560,455,548); M(500,528); Q(520,560,545,548); [-1,1].forEach(s=>{ for(let j=0;j<3;j++){ M(500+s*60,525+j*12); L(500+s*190,500+j*30); } }); ctx.stroke(); break; }
+ case 3:{ /* หางวาฬ */ circ(500,420,300,"#fff"); clip(()=>A(500,420,296),()=>pat("rays",200,120,800,720,14)); W(3); circ(500,420,300,false); for(let i=0;i<40;i++){ const a=i/40*TAU; dot(500+Math.cos(a)*330,420+Math.sin(a)*330,4); }
+  for(let i=0;i<5;i++){ W(2.4); const x=R(120,880), y=R(120,300); B(); M(x-20,y); Q(x-10,y-12,x,y); Q(x+10,y-12,x+20,y); ctx.stroke(); }
+  const tail=()=>{ M(500,1000); C(470,880,470,760,420,700); C(300,640,180,640,120,690); C(250,700,380,740,440,780); C(400,740,330,600,370,540); C(460,620,500,700,500,760); C(500,700,540,620,630,540); C(670,600,600,740,560,780); C(620,740,750,700,880,690); C(820,640,700,640,580,700); C(530,760,530,880,500,1000); ctx.closePath(); };
+  zen(tail,120,540,880,1000,5,"v"); waves(940,6,22); for(let i=0;i<12;i++){ W(1.8); B(); const x=R(150,850), y=R(860,960); M(x,y); Q(x+8,y-25,x,y-40); ctx.stroke(); } break; }
+ case 4:{ /* เต่า */ waves(1240,3,15); doodle(40,["ci","dt","sp"]);
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sy])=>{ const f=()=>{ ctx.ellipse((500+sx*250)*k,(700+sy*230)*k,130*k,70*k,sx*sy*.6,0,TAU); }; W(3); B(); f(); FS("#fff"); clip(f,()=>pat("scales",500+sx*250-140,700+sy*230-80,500+sx*250+140,700+sy*230+80,24)); W(3); B(); f(); ctx.stroke(); });
+  const head=()=>{ ctx.ellipse(500*k,330*k,85*k,110*k,0,0,TAU); }; W(3); B(); head(); FS("#fff"); clip(head,()=>pat("dots",410,220,590,440,22)); W(3); B(); head(); ctx.stroke(); circ(465,300,12,"#1f2328"); circ(535,300,12,"#1f2328");
+  poly([[480,1010],[500,1080],[520,1010]],"#fff");
+  const shell=()=>{ ctx.ellipse(500*k,710*k,310*k,350*k,0,0,TAU); }; W(4); B(); shell(); FS("#fff");
+  clip(shell,()=>{ const hs=78; for(let r=-6;r<=6;r++)for(let c=-5;c<=5;c++){ const x=500+c*hs*1.5, y=710+r*hs*1.73+(c%2?hs*.866:0); W(2.6); B(); for(let i=0;i<6;i++){ const a=i/6*TAU; i?L(x+Math.cos(a)*hs*.95,y+Math.sin(a)*hs*.95):M(x+Math.cos(a)*hs*.95,y+Math.sin(a)*hs*.95); } ctx.closePath(); FS("#fff"); const t=(r*7+c*3+60)%4; W(1.4); if(t===0)flower(x,y,hs*.5,{n:6,t:"round",layers:1,vein:false}); else if(t===1){ circ(x,y,hs*.5,false); circ(x,y,hs*.25,false); } else if(t===2){ B(); for(let i=0;i<6;i++){ const a=i/6*TAU; M(x,y); L(x+Math.cos(a)*hs*.7,y+Math.sin(a)*hs*.7); } ctx.stroke(); } else for(let i=0;i<6;i++){ const a=i/6*TAU; dot(x+Math.cos(a)*hs*.45,y+Math.sin(a)*hs*.45,3); } } });
+  W(4); B(); shell(); ctx.stroke(); break; }
+ case 5:{ /* หอยทาก */ doodle(30,["fl","lf"]); for(let i=0;i<6;i++){ const x=R(80,920), y=R(1180,1340), h=R(70,140); W(2.6); B(); M(x-12,y); L(x-12,y-h*.55); L(x+12,y-h*.55); L(x+12,y); ctx.closePath(); FS("#fff"); B(); M(x-h*.45,y-h*.5); Q(x,y-h*1.2,x+h*.45,y-h*.5); ctx.closePath(); FS("#fff"); for(let j=0;j<4;j++)circ(x+R(-h*.25,h*.25),y-h*.72+R(-10,10),R(5,10),false); }
+  W(4); B(); M(140,1060); C(200,960,720,960,880,1000); C(920,1010,930,1060,880,1070); L(160,1090); C(120,1090,120,1070,140,1060); ctx.closePath(); FS("#fff"); clip(()=>{ M(140,1060); C(200,960,720,960,880,1000); C(920,1010,930,1060,880,1070); L(160,1090); ctx.closePath(); },()=>pat("stipple",120,950,940,1100,14)); W(4); B(); M(140,1060); C(200,960,720,960,880,1000); C(920,1010,930,1060,880,1070); L(160,1090); ctx.stroke();
+  W(3); B(); M(820,1000); C(830,900,860,860,880,820); M(860,1000); C(880,910,920,880,950,850); ctx.stroke(); circ(880,815,12,"#fff"); circ(952,846,12,"#fff");
+  const cx=450, cy=700, Rr=330; W(4); circ(cx,cy,Rr,"#fff"); const bands=7; for(let i=bands;i>=1;i--){ const r=Rr*i/bands; clip(()=>{ A(cx,cy,r); },()=>pat(PATS[(i*3+2)%PATS.length],cx-r,cy-r,cx+r,cy+r,R(14,20))); W(2.4); B(); A(cx,cy,r); ctx.stroke(); }
+  W(5); B(); for(let a=0;a<TAU*3;a+=.08){ const r=Rr*(1-a/(TAU*3.2)); const px=cx+Math.cos(a)*r*.97, py=cy+Math.sin(a)*r*.97; a?L(px,py):M(px,py); } ctx.stroke(); break; }
+ case 6:{ /* แมงกะพรุน */ waves(1250,3,14); for(let i=0;i<60;i++){ W(1.5); circ(R(30,970),R(30,1220),R(4,14),false); }
+  [[300,330,170],[700,520,150],[420,860,130]].forEach(([x,y,r],j)=>{ for(let t=0;t<6;t++){ const ox=x-r*.7+t*r*.28; ribbon(u=>[ox+Math.sin(u*6+t+j)*30,y+u*(330+t*15)],10,2,30); }
+   const dome=()=>{ M(x-r,y); C(x-r,y-r*1.3,x+r,y-r*1.3,x+r,y); for(let i=6;i>=0;i--){ const xx=x-r+i*r/3; Q(xx+r/6,y+28,xx,y); } ctx.closePath(); }; zen(dome,x-r,y-r,x+r,y+30,4,"h",["dots","scales","circles","stipple"]); }); break; }
+ case 7:{ /* แมลงปอ */ doodle(80,["fl","lf","dt","ci"]); const cx=500, cy=620;
+  [[-1,-1,.35],[1,-1,-.35],[-1,1,-.25],[1,1,.25]].forEach(([sx,sy,rot])=>{ const w=()=>{ ctx.ellipse((cx+sx*230)*k,(cy+sy*55)*k,240*k,70*k,rot*sy*-1+sy*.12,0,TAU); }; W(3); B(); w(); FS("#fff"); clip(w,()=>pat(sy<0?"cross":"tri",cx+sx*230-260,cy+sy*55-90,cx+sx*230+260,cy+sy*55+90,20)); W(3); B(); w(); ctx.stroke(); });
+  circ(cx,cy-110,48,"#fff"); circ(cx-26,cy-125,16,"#fff"); circ(cx+26,cy-125,16,"#fff"); ell(cx,cy,40,70,0,"#fff");
+  for(let i=0;i<9;i++){ ell(cx,cy+95+i*58,24,30,0,"#fff"); dot(cx,cy+95+i*58,4); } break; }
+ case 8:{ /* เต่าทอง */ [[300,450,-.9,520],[650,900,-2.3,560],[260,1150,-.4,420]].forEach(([x,y,a,len])=>{ W(3.4); leaf(x,y,a,len,len*.28); });
+  for(let i=0;i<40;i++)dot(R(20,980),R(20,1390),R(2,4));
+  [[520,330,90],[420,760,110],[720,1180,80],[240,1000,70]].forEach(([x,y,r])=>{ W(3); circ(x,y-r*.95,r*.42,"#1f2328"); ell(x,y,r,r*1.12,0,"#fff"); B(); M(x,y-r*1.12); L(x,y+r*1.12); ctx.stroke(); for(let i=0;i<6;i++){ const sx=i%2?1:-1; circ(x+sx*r*R(.35,.6),y+R(-.6,.7)*r,r*R(.13,.2),"#fff"); } W(2); B(); M(x-r*.2,y-r*1.3); Q(x-r*.4,y-r*1.7,x-r*.6,y-r*1.75); M(x+r*.2,y-r*1.3); Q(x+r*.4,y-r*1.7,x+r*.6,y-r*1.75); ctx.stroke(); }); break; }
+ case 9:{ /* ขนนกยูง */ for(let i=0;i<3;i++){ const ang=(-.35+i*.35), bx=500+Math.sin(ang)*40, by=1360, tx=500+Math.sin(ang)*640, ty=1360-Math.cos(ang)*1150;
+   W(3); B(); for(let t=0;t<=1;t+=.012){ const x=bx+(tx-bx)*t, y=by+(ty-by)*t, ln=t<.25?0:(t<.85?90:90+(t-.85)*500); M(x,y); L(x-Math.cos(ang)*ln,y-Math.sin(ang)*ln-ln*.15); M(x,y); L(x+Math.cos(ang)*ln,y+Math.sin(ang)*ln-ln*.15); } W(1.1); ctx.stroke(); W(3.4); B(); M(bx,by); L(tx,ty); ctx.stroke();
+   const ex=bx+(tx-bx)*.86, ey=by+(ty-by)*.86; [[150,110,"#fff","cross"],[110,82,"#fff","scales"],[72,54,"#fff","dots"],[38,30,"#1f2328",""]].forEach(([rx,ry,f,pt])=>{ const e=()=>{ ctx.ellipse(ex*k,ey*k,rx*.62*k,ry*1.15*k,ang,0,TAU); }; W(3); B(); e(); FS(f); if(pt)clip(e,()=>pat(pt,ex-rx,ey-ry*1.3,ex+rx,ey+ry*1.3,14)); W(3); B(); e(); ctx.stroke(); }); } break; }
+ case 10:{ /* แจกัน */ doodle(30,["dt","ci"]); W(4); B(); M(0,1190); L(1000,1190); ctx.stroke();
+  const fl=[[500,330,120],[330,430,95],[680,420,100],[420,560,85],[600,600,80],[260,610,70],[750,620,70],[500,180,70]]; W(2.2); fl.forEach(([x,y])=>{ B(); M(500,820); Q((x+500)/2,(y+820)/2+40,x,y); ctx.stroke(); }); for(let i=0;i<12;i++){ const [x,y]=PICK(fl); leaf((x+500)/2,(y+820)/2,R(0,TAU),R(70,120),R(18,28)); }
+  fl.forEach(([x,y,r],i)=>{ W(2.4); flower(x,y,r,{n:[8,6,10,12,5,7,9,6][i],t:["round","point","lobe","leaf"][i%4]}); });
+  const vase=()=>{ M(400,800); C(380,860,300,920,300,1030); C(300,1140,380,1190,500,1190); C(620,1190,700,1140,700,1030); C(700,920,620,860,600,800); ctx.closePath(); }; zen(vase,300,800,700,1190,5,"h"); ell(500,800,100,22,0,"#fff"); break; }
+ case 11:{ /* กระบองเพชร */ doodle(30,["dt","st"]); W(4); B(); M(0,1230); L(1000,1230); ctx.stroke();
+  [[200,180,"tall"],[500,240,"round"],[800,190,"arms"]].forEach(([x,w,tp],j)=>{ const top=980;
+   W(3); if(tp==="tall"){ const c=()=>{ M(x-55,top); L(x-55,520); Q(x,440,x+55,520); L(x+55,top); ctx.closePath(); }; B(); c(); FS("#fff"); clip(c,()=>pat("hlines",x-60,440,x+60,top,22)); W(3); B(); c(); ctx.stroke(); flower(x,470,40,{n:7}); }
+   else if(tp==="round"){ ell(x,top-120,140,150,0,"#fff"); clip(()=>ctx.ellipse(x*k,(top-120)*k,140*k,150*k,0,0,TAU),()=>{ W(2); B(); for(let i=-4;i<=4;i++){ M(x+i*30,top-270); Q(x+i*42,top-120,x+i*30,top+30); } ctx.stroke(); for(let i=0;i<40;i++)dot(x+R(-120,120),top-120+R(-130,130),2.2); }); W(3); ell(x,top-120,140,150,0,false); flower(x,top-270,34,{n:9,t:"point"}); }
+   else { const c=()=>{ M(x-45,top); L(x-45,600); Q(x,540,x+45,600); L(x+45,top); ctx.closePath(); }; [[-1,760,680],[1,700,620]].forEach(([s,y0,y1])=>{ const a=()=>{ M(x+s*45,y0); L(x+s*110,y0); Q(x+s*140,y0,x+s*140,y0-30); L(x+s*140,y1); Q(x+s*115,y1-40,x+s*90,y1); L(x+s*90,y0-40); L(x+s*45,y0-40); ctx.closePath(); }; B(); a(); FS("#fff"); clip(a,()=>pat("dots",x-160,y1-50,x+160,y0+10,16)); W(3); B(); a(); ctx.stroke(); }); B(); c(); FS("#fff"); clip(c,()=>pat("zig",x-50,540,x+50,top,20)); W(3); B(); c(); ctx.stroke(); flower(x,560,30,{n:6}); }
+   const pot=()=>{ M(x-w*.55,top); L(x+w*.55,top); L(x+w*.42,1230); L(x-w*.42,1230); ctx.closePath(); }; zen(pot,x-w*.55,top,x+w*.55,1230,3,"h"); W(3); poly([[x-w*.6,top-30],[x+w*.6,top-30],[x+w*.6,top+5],[x-w*.6,top+5]],"#fff"); }); break; }
+ case 12:{ /* มอนสเตอร่า */ doodle(40,["fl","dt"]);
+  [[330,520,-.5,560],[690,760,.6,600],[380,1060,-.2,480]].forEach(([x,y,a,s])=>{ const c=Math.cos(a), si=Math.sin(a), P=(u,v)=>[x+(u*c-v*si)*s/2,y+(u*si+v*c)*s/2];
+   const lf=()=>{ M(...P(0,-1)); C(...P(.9,-1),...P(1.05,.2),...P(.1,.95)); C(...P(0,.85),...P(0,.85),...P(-.1,.95)); C(...P(-1.05,.2),...P(-.9,-1),...P(0,-1)); ctx.closePath(); };
+   W(3.4); B(); lf(); FS("#fff"); clip(lf,()=>pat("hatch2",x-s,y-s,x+s,y+s,18)); W(3.4); B(); lf(); ctx.stroke();
+   W(3); clip(lf,()=>{ for(let i=0;i<5;i++){ const t=-.7+i*.32; [-1,1].forEach(sd=>{ W(3); B(); M(...P(sd*1.2,t-.02)); L(...P(sd*.4,t+.16)); L(...P(sd*.4,t+.24)); L(...P(sd*1.2,t+.16)); ctx.closePath(); FS("#fff"); if(i>0&&i<4)ell(...P(sd*.2,t+.05),s*.025,s*.045,a,"#fff"); }); } }); W(3.4); B(); lf(); ctx.stroke(); W(3); B(); M(...P(0,-.9)); L(...P(0,1.2)); ctx.stroke(); });
+  for(let i=0;i<4;i++){ const x=R(120,880), y=R(120,1300); W(2.4); flower(x,y,R(60,90),{n:5,t:"lobe"}); } break; }
+ case 13:{ /* ต้นไม้แห่งชีวิต */ W(4); circ(500,700,470,"#fff"); for(let i=0;i<48;i++){ const a=i/48*TAU; dot(500+Math.cos(a)*490,700+Math.sin(a)*490,4); }
+  clip(()=>A(500,700,466),()=>{ W(3); B(); M(40,1000); Q(500,930,960,1000); ctx.stroke(); clip(()=>{ M(40,1000); Q(500,930,960,1000); L(960,1200); L(40,1200); ctx.closePath(); },()=>pat("stipple",40,920,960,1200,16));
+   W(2.6); for(let i=0;i<9;i++){ const a=R(-1.2,1.2); B(); M(500,980); C(500+a*120,1050,500+a*260,1080,500+a*360,1150); ctx.stroke(); }
+   const trunk=()=>{ M(450,1000); C(470,880,460,760,430,640); L(570,640); C(540,760,530,880,550,1000); ctx.closePath(); }; zen(trunk,430,640,570,1000,4,"h",["lines","bricks","wave","zig"]);
+   const br=[]; for(let i=0;i<14;i++){ const a=-Math.PI/2+R(-1.3,1.3), len=R(180,360), x0=500, y0=650; const x1=x0+Math.cos(a)*len, y1=y0+Math.sin(a)*len; br.push([x1,y1]); W(5); B(); M(x0,y0); Q(x0+Math.cos(a)*len*.4-20,y0+Math.sin(a)*len*.6,x1,y1); ctx.stroke(); }
+   br.forEach(([x,y])=>{ for(let j=0;j<5;j++)leaf(x+R(-50,50),y+R(-50,50),R(0,TAU),R(50,90),R(14,22)); W(2); circ(x,y,R(18,28),"#fff"); dot(x,y,5); }); });
+  W(4); circ(500,700,470,false); break; }
+ case 14:{ /* เห็ด */ for(let i=0;i<70;i++){ const x=R(20,980), y=R(20,700); dot(x,y,R(1.5,3.5)); } W(3); B(); M(0,1100); Q(500,1040,1000,1100); ctx.stroke(); clip(()=>{ M(0,1100); Q(500,1040,1000,1100); L(1000,1414); L(0,1414); ctx.closePath(); },()=>pat("hatch2",0,1040,1000,1414,16));
+  [[260,1100,190,"dots"],[600,1120,240,"scales"],[840,1110,130,"circles"],[430,1160,110,"stipple"],[120,1180,90,"zig"]].forEach(([x,y,r,pt])=>{ const stem=()=>{ M(x-r*.25,y+20); C(x-r*.3,y-r*.6,x-r*.2,y-r*.9,x-r*.18,y-r); L(x+r*.18,y-r); C(x+r*.2,y-r*.9,x+r*.3,y-r*.6,x+r*.25,y+20); ctx.closePath(); }; zen(stem,x-r*.3,y-r,x+r*.3,y+20,3,"h",["lines","wave","dots"]);
+   const cap=()=>{ M(x-r,y-r*.95); C(x-r,y-r*1.9,x+r,y-r*1.9,x+r,y-r*.95); Q(x,y-r*.75,x-r,y-r*.95); ctx.closePath(); }; W(3.4); B(); cap(); FS("#fff"); clip(cap,()=>pat(pt,x-r,y-r*1.9,x+r,y-r*.7,R(18,26))); W(3.4); B(); cap(); ctx.stroke(); for(let i=0;i<5;i++)circ(x+R(-r*.6,r*.6),y-r*R(1.15,1.5),r*R(.07,.12),"#fff"); });
+  for(let i=0;i<30;i++){ const x=R(20,980), y=R(1120,1380); W(2); B(); M(x,y); Q(x-6,y-30,x-3,y-50); M(x,y); Q(x+8,y-25,x+10,y-40); ctx.stroke(); } break; }
+ case 15:{ /* ทะเลสาบ + จันทร์ */ for(let i=0;i<60;i++)star(R(30,970),R(30,520),R(4,10),4,"#fff"); circ(500,330,190,"#fff"); clip(()=>A(500,330,186),()=>{ for(let i=0;i<9;i++)circ(500+R(-130,130),330+R(-130,130),R(16,40),"#fff"); pat("stipple",310,140,690,520,18); }); W(3); circ(500,330,190,false);
+  W(3); poly([[0,760],[180,500],[330,700],[480,460],[640,690],[820,520],[1000,760]],"#fff"); clip(()=>{ M(0,760); L(180,500); L(330,700); L(480,460); L(640,690); L(820,520); L(1000,760); ctx.closePath(); },()=>pat("lines",0,450,1000,760,14));
+  W(3); B(); M(0,760); L(1000,760); ctx.stroke(); clip(()=>ctx.rect(0,760*k,1000*k,330*k),()=>{ W(1.6); B(); for(let y=780;y<1090;y+=24){ for(let x=R(0,40);x<1000;x+=R(60,120)){ M(x,y); L(x+R(30,70),y); } } ctx.stroke(); W(2); circ(500,930,90,false); });
+  W(3); B(); M(0,1090); L(1000,1090); ctx.stroke(); [[110,1330,1],[260,1360,1.3],[800,1350,1.2],[920,1320,.9],[650,1380,.8]].forEach(([x,y,s])=>{ for(let j=0;j<4;j++){ const w=(110-j*22)*s, top=y-(90+j*70)*s; poly([[x-w,top+90*s],[x,top-20*s],[x+w,top+90*s]],"#fff"); } W(3); B(); M(x,y); L(x,y-60*s); ctx.stroke(); }); break; }
+ case 16:{ /* เรือใบ */ circ(780,250,110,"#fff"); clip(()=>A(780,250,106),()=>pat("circles",670,140,890,360,20)); W(3); circ(780,250,110,false); cloud(80,220,260); cloud(380,140,200);
+  for(let i=0;i<7;i++){ W(2.4); const x=R(120,880), y=R(380,560); B(); M(x-24,y); Q(x-12,y-16,x,y); Q(x+12,y-16,x+24,y); ctx.stroke(); }
+  const s1=()=>{ M(500,280); L(500,880); L(250,880); ctx.closePath(); }, s2=()=>{ M(520,340); Q(700,560,760,860); L(520,860); ctx.closePath(); }; zen(s1,250,280,500,880,5,"h"); zen(s2,520,340,760,860,5,"h"); W(5); B(); M(510,250); L(510,940); ctx.stroke();
+  const hull=()=>{ M(180,920); L(840,920); L(740,1040); L(280,1040); ctx.closePath(); }; zen(hull,180,920,840,1040,2,"h",["bricks","wave"]); waves(1020,5,24); break; }
+ case 17:{ /* บอลลูน */ for(let i=0;i<50;i++)dot(R(20,980),R(20,1390),R(1.5,3)); cloud(60,900,280); cloud(640,1160,300); cloud(620,300,220);
+  [[330,420,1],[720,700,.8],[300,1000,.65]].forEach(([x,y,s])=>{ const bal=()=>{ M(x,y+260*s); C(x-90*s,y+200*s,x-230*s,y+60*s,x-230*s,y-90*s); C(x-230*s,y-300*s,x+230*s,y-300*s,x+230*s,y-90*s); C(x+230*s,y+60*s,x+90*s,y+200*s,x,y+260*s); ctx.closePath(); };
+   W(3.4); B(); bal(); FS("#fff"); clip(bal,()=>{ const g=6; for(let i=0;i<g;i++){ const x0=x-230*s+i*460*s/g; ctx.save(); B(); ctx.rect(x0*k,(y-300*s)*k,(460*s/g)*k,600*s*k); ctx.clip(); pat(PATS[(i*4+Math.round(s*10))%PATS.length],x0,y-300*s,x0+460*s/g,y+300*s,16); ctx.restore(); }
+    W(2.4); B(); for(let i=1;i<g;i++){ const t=i/g*2-1; M(x+t*30*s,y+250*s); Q(x+t*300*s,y-60*s,x+t*25*s,y-235*s); } ctx.stroke(); });
+   W(3.4); B(); bal(); ctx.stroke(); W(2); B(); M(x-40*s,y+250*s); L(x-45*s,y+330*s); M(x+40*s,y+250*s); L(x+45*s,y+330*s); ctx.stroke(); const bk=()=>{ ctx.rect((x-55*s)*k,(y+330*s)*k,110*s*k,80*s*k); }; W(3); B(); bk(); FS("#fff"); clip(bk,()=>pat("cross",x-60*s,y+325*s,x+60*s,y+415*s,12)); W(3); B(); bk(); ctx.stroke(); }); break; }
+ case 18:{ /* ประภาคาร */ for(let i=0;i<40;i++)star(R(30,970),R(30,500),R(4,9),5,"#fff"); W(1.6); B(); for(let i=-6;i<=6;i++){ if(Math.abs(i)<1)continue; M(500,300); L(500+i*160,300+(Math.abs(i)<4?-1:1)*R(60,180)); } ctx.stroke(); cloud(60,180,220); cloud(700,420,240);
+  const tower=()=>{ M(410,370); L(590,370); L(650,1080); L(350,1080); ctx.closePath(); }; W(3.4); B(); tower(); FS("#fff"); clip(tower,()=>{ for(let i=0;i<6;i++){ const y0=370+i*118; ctx.save(); B(); ctx.rect(300*k,y0*k,400*k,118*k); ctx.clip(); if(i%2)pat(PATS[(i*3)%PATS.length],300,y0,700,y0+118,18); ctx.restore(); W(3); B(); M(300,y0); L(700,y0); ctx.stroke(); } }); W(3.4); B(); tower(); ctx.stroke();
+  [[470,560],[520,800],[480,980]].forEach(([x,y])=>{ ctx.save(); B(); ctx.rect((x-25)*k,(y-40)*k,50*k,80*k); FS("#fff"); ctx.restore(); W(2); B(); M(x,y-40); L(x,y+40); M(x-25,y); L(x+25,y); ctx.stroke(); });
+  poly([[380,370],[620,370],[620,340],[380,340]],"#fff"); B(); ctx.rect(430*k,230*k,140*k,110*k); FS("#fff"); W(1.6); B(); for(let x=450;x<570;x+=24){ M(x,230); L(x,340); } ctx.stroke(); W(3); poly([[410,230],[590,230],[500,140]],"#fff"); circ(500,130,14,"#fff");
+  [[200,1120,220],[780,1130,240],[480,1160,200]].forEach(([x,y,r])=>{ const rk=()=>{ M(x-r,y+60); Q(x-r*.9,y-r*.5,x-r*.2,y-r*.55); Q(x+r*.6,y-r*.6,x+r,y+60); ctx.closePath(); }; W(3.4); B(); rk(); FS("#fff"); clip(rk,()=>pat("stipple",x-r,y-r*.7,x+r,y+70,14)); W(3.4); B(); rk(); ctx.stroke(); }); waves(1180,4,20); break; }
+ case 19:{ /* หมู่บ้าน */ circ(160,170,90,"#fff"); W(2); B(); for(let a=0;a<TAU;a+=TAU/16){ M(160+Math.cos(a)*105,170+Math.sin(a)*105); L(160+Math.cos(a)*140,170+Math.sin(a)*140); } ctx.stroke(); cloud(560,160,260);
+  [[0,620,1000,560,"stipple"],[0,820,1000,760,"hlines"],[0,1050,1000,990,"dots"]].forEach(([x0,y0,x1,y1,pt],j)=>{ const h=()=>{ M(-20,y0); Q(500,y1-160,1020,y0); L(1020,1414); L(-20,1414); ctx.closePath(); }; W(3); B(); h(); FS("#fff"); clip(h,()=>pat(pt,0,y1-170,1000,1414,18)); W(3); B(); h(); ctx.stroke(); });
+  [[170,560,.8],[400,500,1],[640,540,.85],[860,600,.7],[260,870,1.1],[610,850,1.2],[850,900,.9],[120,1110,1],[450,1150,1.25],[780,1180,1]].forEach(([x,y,s],i)=>{ const w=120*s, h=110*s; const wall=()=>{ ctx.rect((x-w/2)*k,(y-h)*k,w*k,h*k); }; W(3); B(); wall(); FS("#fff"); clip(wall,()=>pat(["bricks","hlines","dots","lines"][i%4],x-w/2,y-h,x+w/2,y,12*s)); W(3); B(); wall(); ctx.stroke();
+   const roof=()=>{ M(x-w*.65,y-h); L(x,y-h-85*s); L(x+w*.65,y-h); ctx.closePath(); }; B(); roof(); FS("#fff"); clip(roof,()=>pat(["scales","zig","checker","tri"][i%4],x-w*.7,y-h-90*s,x+w*.7,y-h,12*s)); W(3); B(); roof(); ctx.stroke(); B(); ctx.rect((x-14*s)*k,(y-45*s)*k,28*s*k,45*s*k); FS("#fff"); }); break; }
+ case 20:{ /* เมืองกลางคืน */ circ(800,180,100,"#fff"); clip(()=>A(800,180,96),()=>pat("stipple",700,80,900,280,14)); W(3); circ(800,180,100,false); for(let i=0;i<50;i++)star(R(20,980),R(20,420),R(3,8),4,"#fff");
+  let x=0; const bl=[]; while(x<1000){ const w=R(90,170), h=R(380,880); bl.push([x,w,h]); x+=w-8; } bl.sort((a,b)=>b[2]-a[2]).forEach(([x,w,h],i)=>{ const y=1180-h; const b=()=>{ ctx.rect(x*k,y*k,w*k,h*k); }; W(3); B(); b(); FS("#fff"); clip(b,()=>{ const pw=22, ph=34; for(let yy=y+20;yy<1160;yy+=ph+16)for(let xx=x+14;xx<x+w-pw;xx+=pw+12){ W(1.6); B(); ctx.rect(xx*k,yy*k,pw*k,ph*k); FS((xx+yy+i)%3?"#fff":"#1f2328"); } }); W(3); B(); b(); ctx.stroke(); if(i%3===0){ W(2); B(); M(x+w/2,y); L(x+w/2,y-60); ctx.stroke(); dot(x+w/2,y-62,5); } });
+  W(4); B(); M(0,1180); L(1000,1180); ctx.stroke(); clip(()=>ctx.rect(0,1180*k,1000*k,234*k),()=>pat("hlines",0,1180,1000,1414,26)); W(3); B(); for(let x=20;x<1000;x+=120){ M(x,1300); L(x+60,1300); } ctx.stroke(); break; }
+ case 21:{ /* ชุดน้ำชา */ doodle(40,["fl","dt","hr"]); W(4); B(); M(0,1150); L(1000,1150); ctx.stroke(); clip(()=>ctx.rect(0,1150*k,1000*k,264*k),()=>pat("checker",0,1150,1000,1414,40));
+  W(3.4); B(); M(300,700); C(170,650,120,560,160,520); C(190,500,230,560,240,600); ctx.stroke(); W(3.4); B(); M(700,640); C(860,640,880,860,700,900); ctx.stroke(); B(); M(700,690); C(810,700,810,830,700,850); ctx.stroke();
+  const pot=()=>{ ctx.ellipse(500*k,800*k,250*k,230*k,0,0,TAU); }; zen(pot,250,570,750,1030,6,"h"); ell(500,575,120,26,0,"#fff"); const lid=()=>{ M(390,575); Q(500,470,610,575); ctx.closePath(); }; zen(lid,390,470,610,575,2,"h",["dots","lines"]); circ(500,470,26,"#fff");
+  [[220,1080],[790,1080]].forEach(([x,y])=>{ ell(x,y+40,140,24,0,"#fff"); const cup=()=>{ M(x-100,y-110); L(x+100,y-110); C(x+100,y,x+60,y+30,x,y+30); C(x-60,y+30,x-100,y,x-100,y-110); ctx.closePath(); }; zen(cup,x-100,y-110,x+100,y+30,3,"h"); W(3); B(); ctx.ellipse((x+110)*k,(y-50)*k,30*k,40*k,0,-1.4,1.4); ctx.stroke(); for(let j=0;j<3;j++){ W(2.2); B(); M(x-30+j*30,y-130); C(x-50+j*30,y-170,x-10+j*30,y-200,x-30+j*30,y-240); ctx.stroke(); } }); break; }
+ case 22:{ /* เกล็ดหิมะ */ for(let i=0;i<90;i++)dot(R(20,980),R(20,1390),R(2,4));
+  [[500,700,300],[200,260,150],[800,260,140],[210,1150,160],[790,1140,170],[180,690,90],[820,700,95]].forEach(([x,y,r],j)=>{ W(j?3:4); B(); for(let i=0;i<6;i++){ const a=i/6*TAU, ca=Math.cos(a), sa=Math.sin(a); M(x,y); L(x+ca*r,y+sa*r);
+    const br=[[.35,.28],[.6,.22],[.82,.15]].slice(0,2+j%2); br.forEach(([t,l])=>{ const bx=x+ca*r*t, by=y+sa*r*t; [-1,1].forEach(s=>{ const b=a+s*(j%2?.6:.9); M(bx,by); L(bx+Math.cos(b)*r*l,by+Math.sin(b)*r*l); }); }); } ctx.stroke();
+   if(j%3===0){ B(); for(let i=0;i<=6;i++){ const a=i/6*TAU+TAU/12; i?L(x+Math.cos(a)*r*.22,y+Math.sin(a)*r*.22):M(x+Math.cos(a)*r*.22,y+Math.sin(a)*r*.22); } ctx.closePath(); FS("#fff"); } else circ(x,y,r*.12,"#fff");
+   for(let i=0;i<6;i++){ const a=i/6*TAU; circ(x+Math.cos(a)*r,y+Math.sin(a)*r,r*.06,"#fff"); } }); break; }
+ case 23:{ /* เพสลีย์ */ doodle(60,["fl","dt","ci","sp"]);
+  [[350,450,300,-.3],[700,850,260,2.6],[300,1100,200,.4],[760,330,170,2.2]].forEach(([x,y,s,rot])=>{ for(let j=0;j<4;j++){ const sc=s*(1-j*.2); const p=tear(x,y,sc,rot); W(j?2.6:3.6); B(); p(); FS("#fff"); if(j<3)clip(p,()=>pat(PATS[(j*5+Math.round(s))%PATS.length],x-sc,y-sc,x+sc,y+sc,16)); W(j?2.6:3.6); B(); p(); ctx.stroke(); } flower(x,y+s*.15,s*.14,{n:8}); }); break; }
+ case 24:{ /* อาทิตย์ & จันทร์ */ for(let i=0;i<45;i++)star(R(30,970),R(30,1380),R(5,14),PICK([4,5,6]),"#fff");
+  const sx=360, sy=430; W(3); for(let j=0;j<24;j++){ const a=j/24*TAU; petal(sx,sy,a,190,j%2?290:340,40,"point"); } circ(sx,sy,200,"#fff"); for(let r=190;r>40;r-=36){ clip(()=>A(sx,sy,r),()=>pat(PATS[(r/36|0)%PATS.length],sx-r,sy-r,sx+r,sy+r,16)); W(2.6); circ(sx,sy,r,false); } circ(sx,sy,40,"#fff");
+  const mx=640, my=1020, mr=270, ix=mx+mr*.45, iy=my-mr*.25, ir=mr*.82; W(3.4); circ(mx,my,mr,"#fff"); clip(()=>A(mx,my,mr),()=>{ pat("scales",mx-mr,my-mr,mx+mr,my+mr,22); circ(ix,iy,ir,"#fff"); }); W(3.4); circ(mx,my,mr,false);
+  const ang0=Math.atan2(my-iy,mx-ix); W(1.6); for(let i=0;i<5;i++)star(ix+R(-ir*.4,ir*.5),iy+R(-ir*.5,ir*.5),R(8,14),5,"#fff"); flower(mx-mr*.45,my+mr*.2,mr*.16,{n:8}); break; }
+ case 25:{ /* ตาข่ายดักฝัน */ doodle(40,["st","dt"]); const cx=500, cy=520, r=330;
+  [[350,1],[500,1.15],[650,1]].forEach(([x,s],j)=>{ W(2.4); B(); M(x,cy+r*(j===1?1:.9)); L(x,cy+r+120*s); ctx.stroke(); for(let b=0;b<3;b++)circ(x,cy+r+30+b*34,12,"#fff"); const fx=x, fy=cy+r+330*s; const fe=()=>{ M(fx,fy-200*s); C(fx+90*s,fy-120*s,fx+80*s,fy+120*s,fx,fy+220*s); C(fx-80*s,fy+120*s,fx-90*s,fy-120*s,fx,fy-200*s); ctx.closePath(); }; zen(fe,fx-90*s,fy-200*s,fx+90*s,fy+220*s,5,"h",["hatch2","dots","zig","lines","stipple"]); W(2.6); B(); M(fx,fy-200*s); L(fx,fy+260*s); ctx.stroke(); });
+  W(6); circ(cx,cy,r,"#fff"); W(2.4); circ(cx,cy,r-20,false); for(let i=0;i<36;i++){ const a=i/36*TAU; circ(cx+Math.cos(a)*(r-10),cy+Math.sin(a)*(r-10),7,"#fff"); }
+  const N=12; let rr=r-30; W(1.8); B(); for(let lap=0;lap<9;lap++){ for(let i=0;i<=N;i++){ const a=(i+lap*.5)/N*TAU, rad=rr*(1-lap*.1); const x=cx+Math.cos(a)*rad, y=cy+Math.sin(a)*rad; (lap===0&&i===0)?M(x,y):L(x,y); } } ctx.stroke(); W(2); flower(cx,cy,60,{n:8,t:"round"}); break; }
+ case 26:{ /* ทานตะวัน */ doodle(45,["fl","lf","dt"]); W(5); B(); M(500,1400); C(480,1200,520,1050,500,900); ctx.stroke(); [[480,1180,-2.4],[515,1080,-.6],[490,1290,-.9]].forEach(([x,y,a])=>{ W(3); leaf(x,y,a,R(200,260),60); });
+  const cx=500, cy=560; W(3); for(let j=0;j<22;j++)petal(cx,cy,(j+.5)/22*TAU,170,350,50,"point"); for(let j=0;j<22;j++){ const P=petal(cx,cy,j/22*TAU,170,330,48,"round"); W(1.6); B(); M(...P(.2,0)); L(...P(.8,0)); ctx.stroke(); W(3); }
+  circ(cx,cy,190,"#fff"); const g=2.39996; for(let i=1;i<380;i++){ const rr=9.2*Math.sqrt(i), a=i*g; if(rr>178)break; W(1.4); circ(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr,3.2+rr*.02,i%3?"#fff":"#1f2328"); } W(3); circ(cx,cy,190,false); break; }
+ case 27:{ /* ปลาหมึก */ waves(1260,3,14); for(let i=0;i<40;i++){ W(1.6); circ(R(30,970),R(30,1240),R(4,14),false); }
+  const cx=500, cy=430; for(let t=0;t<8;t++){ const side=t<4?-1:1, base=cx+(t-3.5)*55, rr=R(.8,1.2); const f=u=>[base+side*(u*u*(140+Math.abs(t-3.5)*60)*rr)+Math.sin(u*5+t)*u*40,cy+200+u*(t%2?760:840)-u*u*80]; const rb=ribbon(f,48,8,40);
+   for(let i=3;i<38;i+=3){ const p=rb.L[i]; const q=rb.R[i]; circ(p[0]*.7+q[0]*.3,p[1]*.7+q[1]*.3,Math.max(3,10-i*.2),"#fff"); } }
+  const head=()=>{ M(cx-230,cy+250); C(cx-280,cy-120,cx-160,cy-330,cx,cy-330); C(cx+160,cy-330,cx+280,cy-120,cx+230,cy+250); Q(cx,cy+300,cx-230,cy+250); ctx.closePath(); }; zen(head,cx-280,cy-330,cx+280,cy+300,6,"h",["dots","scales","circles","wave","stipple","zig"]);
+  [cx-90,cx+90].forEach(x=>{ circ(x,cy+120,52,"#fff"); circ(x,cy+120,26,"#1f2328"); circ(x+9,cy+110,8,"#fff"); }); break; }
+ } }
+// ===== ระบายสี: “ภาพของฉัน” — อัปโหลดภาพระบายสีของตัวเอง (v14.14.86) =====
+// เลือกภาพ (หลายไฟล์ได้) → แปลงเป็นลายเส้นขาว-ดำคมชัด (เหมาะกับถังสี 🪣) → เก็บในบัญชีของผู้ใช้เท่านั้น (ไม่อยู่ในโค้ดแอป/ไม่สาธารณะ)
+// ใช้ได้ทั้งหน้าระบายสี (สร้างสมุด 1 หน้า ภาพล็อกเต็มหน้า) และกระดานกว้าง (วางเป็นแผ่น)
+const MYC={list:null};
+const mycList=()=>{ if(MYC.list)return MYC.list; try{ const d=cache.meta.get("mycolor"); return Array.isArray(d&&d.list)?d.list:[]; }catch(e){ return []; } };
+async function mycSave(L){ MYC.list=L; await saveMeta("mycolor",L); }
+const mycLoadImg=src=>new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=()=>rej(new Error("เปิดภาพไม่ได้")); im.src=src; });
+const mycReadFile=f=>new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=()=>rej(r.error); r.readAsDataURL(f); });
+// แปลงเป็นลายเส้นขาว-ดำ: เกรย์สเกล → หาเกณฑ์อัตโนมัติ (Otsu) → ดำ/ขาวล้วน · ปรับความเข้มเส้นได้ (lv -2..2)
+function mycLineArt(im,maxSide,lv){ const w0=im.naturalWidth||im.width, h0=im.naturalHeight||im.height, sc=Math.min(1,maxSide/Math.max(w0,h0)), w=Math.max(1,Math.round(w0*sc)), h=Math.max(1,Math.round(h0*sc));
+ const c=document.createElement("canvas"); c.width=w; c.height=h; const x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,w,h); x.drawImage(im,0,0,w,h);
+ const d=x.getImageData(0,0,w,h), p=d.data, N=w*h, g=new Uint8Array(N), hist=new Array(256).fill(0);
+ for(let i=0,j=0;i<N;i++,j+=4){ const a=p[j+3]/255, l=Math.round((.299*p[j]+.587*p[j+1]+.114*p[j+2])*a+255*(1-a)); g[i]=l; hist[l]++; }
+ let sum=0; for(let i=0;i<256;i++)sum+=i*hist[i]; let sB=0,wB=0,best=0,th=150; for(let t=0;t<256;t++){ wB+=hist[t]; if(!wB)continue; const wF=N-wB; if(!wF)break; sB+=t*hist[t]; const mB=sB/wB, mF=(sum-sB)/wF, v=wB*wF*(mB-mF)*(mB-mF); if(v>best){ best=v; th=t; } }
+ th=Math.max(95,Math.min(205,th))+(lv||0)*18;
+ for(let i=0,j=0;i<N;i++,j+=4){ const v=g[i]<th?0:255; p[j]=p[j+1]=p[j+2]=v; p[j+3]=255; } x.putImageData(d,0,0);
+ return c; }
+const mycThumb=(c,w)=>{ const t=document.createElement("canvas"), s=w/c.width; t.width=w; t.height=Math.max(1,Math.round(c.height*s)); const x=t.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,t.width,t.height); x.drawImage(c,0,0,t.width,t.height); return t.toDataURL("image/jpeg",.72); };
+async function mycUploadOne(file){ if(!SB||!uid)throw new Error("ยังไม่ได้เชื่อมต่อฐานข้อมูล"); if(!/^image\//.test(file.type||"")||/svg/.test(file.type))throw new Error("“"+(file.name||"ไฟล์")+"” ไม่ใช่ไฟล์ภาพ");
+ const im=await mycLoadImg(await mycReadFile(file)); let side=2000, c=mycLineArt(im,side,0), data=c.toDataURL("image/png");
+ while(data.length>1400000&&side>900){ side=Math.round(side*.8); c=mycLineArt(im,side,0); data=c.toDataURL("image/png"); }
+ const id=Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4), lid="c_"+id, n=Math.ceil(data.length/LF_CH), now=new Date().toISOString();
+ for(let i=0;i<n;i++){ const {error}=await SB.from("rows").upsert({id:"lf-"+lid+"-"+i,uid,kind:"nimg",data:{d:data.slice(i*LF_CH,(i+1)*LF_CH),lf:lid,i,n},updated_at:now}); if(error)throw error; }
+ LF_CACHE.set(lid,data);
+ return {id,n,w:c.width,h:c.height,name:String(file.name||"ภาพของฉัน").replace(/\.[a-z0-9]+$/i,"").slice(0,60),th:mycThumb(c,150),at:now.slice(0,10)}; }
+function mycPick(){ const inp=document.createElement("input"); inp.type="file"; inp.accept="image/*"; inp.multiple=true; inp.style.display="none"; document.body.appendChild(inp);
+ inp.onchange=async()=>{ const fs=[...inp.files||[]]; inp.remove(); if(!fs.length)return; const L=mycList().slice(); let ok=0, bad=[];
+  for(let i=0;i<fs.length;i++){ setFoot("กำลังแปลงภาพเป็นลายเส้น "+(i+1)+"/"+fs.length+"…"); try{ const r=await mycUploadOne(fs[i]); L.unshift(r); ok++; }catch(e){ console.error(e); bad.push(fs[i].name||"ไฟล์"); } }
+  if(ok){ await mycSave(L); inkG.sel="my:"+L[0].id; } setFoot(ok?"เพิ่มภาพระบายสีแล้ว "+ok+" ภาพ":"เพิ่มภาพไม่สำเร็จ"); if(bad.length)tell("<b>เพิ่มไม่สำเร็จ "+bad.length+" ไฟล์</b><div style=\"font-size:13px;margin-top:8px\">"+bad.map(esc).join("<br>")+"</div>");
+  if(el("inktpl").open)inkGalleryPaint(); };
+ inp.click(); }
+const mycGet=f=>lfGet({id:"c_"+f.id,n:f.n});
+async function mycDel(f){ if(!await ask("ลบภาพ “"+esc(f.name)+"” ออกจากภาพของฉัน?<div class=\"hint\">หน้าที่ระบายไปแล้วยังอยู่ ไม่หาย</div>","ลบ"))return; await lfDel({id:"c_"+f.id,n:f.n}); await mycSave(mycList().filter(x=>x.id!==f.id)); inkG.sel="col1"; setFoot("ลบภาพแล้ว"); if(el("inktpl").open)inkGalleryPaint(); }
+// วางภาพลงหน้า/กระดาน (ล็อกไว้ ระบายทับได้)
+async function mycPlace(f){ const src=await mycGet(f), id="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6); await inkImgSet(id,src); inkImgDirty.add(id);
+ const ar=(f.h||1414)/(f.w||1000); let w,h,x0,y0;
+ if(ink.board){ const st=el("ink-stage"); w=900; h=w*ar; const cx=ink.vx+st.clientWidth/ink.z/2, cy=ink.vy+st.clientHeight/ink.z/2; x0=cx-w/2; y0=cy-h/2;
+  const fz=Math.min(st.clientWidth/(w+80),st.clientHeight/(h+80)); if(fz<ink.z){ ink.z=Math.max(.05,fz); ink.vx=cx-st.clientWidth/ink.z/2; ink.vy=cy-st.clientHeight/ink.z/2; } }
+ else { const m=30, bw=INK_W-m*2, bh=INK_H-m*2; if(bh/bw>ar){ w=bw; h=bw*ar; } else { h=bh; w=bh/ar; } x0=(INK_W-w)/2; y0=(INK_H-h)/2; }
+ const s={t:"i",id,c:"#000",w:0,lk:1,pdf:String(f.name||"ภาพของฉัน").slice(0,60),p:[+x0.toFixed(1),+y0.toFixed(1),0,+(x0+w).toFixed(1),+(y0+h).toFixed(1),0]};
+ const pg=inkPage(); ink.undo.push({p:ink.cur,s:pg.strokes}); if(ink.undo.length>80)ink.undo.shift(); ink.redo=[]; pg.strokes=[...pg.strokes,s]; pg.dirty=true; try{ inkUndoState(); }catch(e){}
+ inkApply(); inkRedraw(); inkDirty(); inkStatus("วางภาพแล้ว — ใช้ 🪣 ถังสี แตะในช่องเพื่อระบาย","ok"); }
+async function mycUse(f){ try{ if(inkG.mode==="board"){ if(!ink.note||!ink.board)return; inkStatus("กำลังวางภาพ…","busy"); await mycPlace(f); return; }
+  setFoot("กำลังเปิดภาพ…"); await mycGet(f); await inkNew({mode:"page",tpl:"blank",art:1,title:"ระบายสี: "+f.name});
+  for(let t=0;t<40&&!(ink.note&&ink.pages&&ink.pages.length&&el("ink-load").hidden);t++)await new Promise(r=>setTimeout(r,50));
+  if(ink.note){ await mycPlace(f); try{ ink.tool="fill"; inkToolbar(); }catch(e){} } }
+ catch(e){ console.error(e); tell("<b>เปิดภาพไม่สำเร็จ</b><div style=\"font-size:13px;margin-top:8px\">"+esc(e.message||String(e))+"</div>"); } }
+// แกลเลอรี: กลุ่ม “ภาพของฉัน” ก่อนแบบสำเร็จรูป (โหมดระบายสี + กระดานกว้าง)
+{ const _p=inkGalleryPaint; inkGalleryPaint=function(){ const r=_p.apply(this,arguments); try{ if(inkG.mode!=="color"&&inkG.mode!=="board")return r;
+  const body=el("tg-body"), sel=inkG.sel, L=mycList(); const first=[...body.querySelectorAll(".tg-sec")].find(s=>/ระบายสี/.test(s.textContent)); if(!first)return r;
+  const box=document.createElement("div");
+  box.innerHTML=`<div class="tg-sec">🖼 ภาพของฉัน · ${L.length} ภาพ — อัปโหลดภาพระบายสีของคุณเอง แอปแปลงเป็นลายเส้นให้ (เก็บในบัญชีคุณเท่านั้น)</div><div class="tg-grid"><button type="button" class="tg-c myc-add" data-myadd="1"><span class="tg-board">＋</span><b>เพิ่มภาพของฉัน</b><small>เลือกได้หลายภาพ · JPG/PNG</small></button>${L.map(f=>`<button type="button" class="tg-c${sel==="my:"+f.id?" on":""}" data-tg="my:${esc(f.id)}"><img src="${esc(f.th||"")}" alt="" loading="lazy"><b>${esc(f.name)}</b><small>ภาพของฉัน · ${esc(f.at||"")}</small></button>`).join("")}</div>`;
+  if(/^my:/.test(sel)){ const f=L.find(x=>"my:"+x.id===sel); if(f){ const o=document.createElement("div"); o.className="tg-opt"; o.innerHTML=`<label>เลือก: <b>${esc(f.name)}</b></label><button type="button" class="btn ghost" data-mydel="${esc(f.id)}">🗑 ลบภาพนี้</button>`; box.appendChild(o); } }
+  [...box.childNodes].forEach(n=>body.insertBefore(n,first));
+  const ok=el("tg-ok"); if(/^my:/.test(sel))ok.textContent=inkG.mode==="board"?"วางลงกระดาน":"เริ่มระบายสี"; }catch(e){ console.error(e); } return r; }; }
+(function(){ const d=el("inktpl"); if(!d)return;
+ d.addEventListener("click",e=>{ const a=e.target.closest("[data-myadd]"); if(a){ e.stopImmediatePropagation(); e.preventDefault(); mycPick(); return; }
+  const x=e.target.closest("[data-mydel]"); if(x){ e.stopImmediatePropagation(); e.preventDefault(); const f=mycList().find(v=>v.id===x.dataset.mydel); if(f)mycDel(f); return; }
+  if(e.target.closest("#tg-ok")&&/^my:/.test(inkG.sel||"")&&(inkG.mode==="color"||inkG.mode==="board")){ e.stopImmediatePropagation(); e.preventDefault(); const f=mycList().find(v=>"my:"+v.id===inkG.sel); d.close(); if(f)mycUse(f); } },true); })();
 // ---------- โฟลเดอร์จัดระเบียบ Note (ซ้อนโฟลเดอร์ได้ — field parent) ----------
 let noteFolders=[];                      // [{id,name,color,parent?}]
 const FLD_COLORS=["#2f80c8","#2e9e6b","#e08a1e","#c94c4c","#8a5cc7","#3aa5a5","#d1568f","#6b7a89"];
@@ -11096,18 +11309,59 @@ document.addEventListener("click",async e=>{ const b=e.target.closest&&e.target.
  const n=notes.find(x=>x._id===b.dataset.ntdel); if(!n)return;
  const ok=await ask(`<b>ลบ${n.kind===INKKIND?"สมุด":"บันทึก"} “${esc(n.title||"ไม่มีหัวข้อ")}” ใช่ไหมคะ?</b><div style="font-size:13px;margin-top:8px;line-height:1.7;color:var(--ink-3)">ย้ายไปถังขยะ — กู้คืนได้ภายใน 30 วัน ที่ ตั้งค่า › ถังขยะ</div>`,"ลบ");
  if(!ok)return; try{ await softDel("note",n); setFoot("ลบแล้ว — กู้คืนได้ที่ ตั้งค่า › ถังขยะ"); }catch(er){ const x=explainErr(er); tell("<b>"+esc(x.title)+"</b>"); } },true);
-// ===== บันทึก & ไอเดีย: ปุ่มด้านบนเรียงใหม่ + ระบายสี + สอนวาดภาพ (v14.14.81) =====
-// ลำดับ: กระดานกว้าง · ระบายสี · สอนวาดภาพ · สมุดเขียนมือ · เขียนบันทึก · นำเข้า PDF
+// ===== บันทึก & ไอเดีย: ปุ่มด้านบน (v14.14.85 — งานวาดย้ายไปหน้า 🎨 วาดภาพ) =====
+// ลำดับ: กระดานกว้าง · สมุดเขียนมือ · เขียนบันทึก · นำเข้า PDF · 🎨 วาดภาพ →
 { const _n=noteView; noteView=function(){ let h=_n.apply(this,arguments); try{
   const grab=id=>{ const m=h.match(new RegExp('<button class="btn[^"]*" id="'+id+'"[\\s\\S]*?</button>')); return m?m[0]:""; };
   const bB=grab("addBoard"), bI=grab("addInk"), bN=grab("addNote"), bP=grab("addPdf"); if(!bB||!bI||!bN)return h;
-  const bC=`<button class="btn ghost" id="addColor" title="หน้าระบายสี 40 แบบ + ถังสีเติมสีในช่อง">${svg('<path d="M5 11l7-7 7 7-7 7z"/><path d="M5 11h14"/><path d="M20 15s2 2.4 2 3.6a2 2 0 0 1-4 0c0-1.2 2-3.6 2-3.6z"/>',18)}<span>ระบายสี</span></button>`;
-  const bL=`<button class="btn ghost" id="addLesson" title="สอนวาดภาพ ${typeof LES!=="undefined"?LES.length:28} บท จากเริ่มต้นถึงมืออาชีพ พร้อมหน้าฝึก">${svg('<path d="M3 21l3-1 11-11-2-2L4 18z"/><path d="M14 6l2-2 4 4-2 2"/><path d="M3 4h7M3 8h4"/>',18)}<span>สอนวาดภาพ</span></button>`;
+  const bA=`<button class="btn ghost" id="goArt" title="ระบายสี · สอนวาดภาพ · วาดอิสระ — แยกจากบันทึกงาน">${svg(ICON.art||'<circle cx="12" cy="12" r="9"/>',18)}<span>วาดภาพ →</span></button>`;
   [bB,bI,bN,bP].forEach(b=>{ if(b)h=h.replace(b,""); });
-  h=h.replace('<span style="display:flex;gap:8px;flex-wrap:wrap">','<span class="nt-addbar" style="display:flex;gap:8px;flex-wrap:wrap">'+bB+bC+bL+bI+bN+bP);
+  h=h.replace('<span style="display:flex;gap:8px;flex-wrap:wrap">','<span class="nt-addbar" style="display:flex;gap:8px;flex-wrap:wrap">'+bB+bI+bN+bP+bA);
  }catch(e){ console.error(e); } return h; }; }
-{ const _w=wire; wire=function(){ _w.apply(this,arguments); if(view!=="note")return;
-  const c=el("addColor"); if(c)c.onclick=()=>inkColorGallery(); const l=el("addLesson"); if(l)l.onclick=()=>inkLessonGallery(); }; }
+{ const _w=wire; wire=function(){ _w.apply(this,arguments); if(view!=="note")return; const a=el("goArt"); if(a)a.onclick=()=>{ view="art"; renderNav(); render(); scrollTo(0,0); }; }; }
+// ===== 🎨 วาดภาพ: หน้าแยกสำหรับระบายสี · สอนวาดภาพ · วาดอิสระ (v14.14.85) =====
+// สมุดงานวาด = note.art===1 (สร้างจากหน้านี้/ระบายสี/สอนวาด) หรือสมุดเก่าที่หน้าเป็นเทมเพลทระบายสี/บทเรียน (เดาให้อัตโนมัติ)
+// art===0 = ผู้ใช้ย้ายกลับไปบันทึกเอง · งานวาดไม่แสดง/ไม่นับในหน้าบันทึก & ไอเดีย (รวมตัวเลขโฟลเดอร์)
+ICON.art='<path d="M12 3a9 9 0 1 0 0 18c1 0 1.6-.7 1.6-1.5 0-.4-.2-.8-.4-1.1-.3-.3-.4-.6-.4-1 0-.8.7-1.5 1.5-1.5H16a5 5 0 0 0 5-5c0-4.4-4-7.9-9-7.9z"/><circle cx="7.5" cy="11" r="1.1"/><circle cx="10.5" cy="7.2" r="1.1"/><circle cx="15.2" cy="7.6" r="1.1"/>';
+{ const i=VIEWS.findIndex(v=>v[0]==="note"); VIEWS.splice(i+1,0,["art","วาดภาพ"]); const j=TABS.indexOf("note"); TABS.splice(j+1,0,"art"); TABLABEL.art="วาดภาพ";
+  const g=NAVG.find(x=>x[1].includes("note")); if(g){ const k=g[1].indexOf("note"); g[1].splice(k+1,0,"art"); } }
+const artKind=n=>{ const t=Object.values(n.ptpl||{}).map(x=>x&&x.k||""); if(t.some(k=>/^les/.test(k))||/^(ฝึกวาด|สมุดฝึกวาด)/.test(n.title||""))return "les"; if(t.some(k=>/^(col|cn)/.test(k))||/^ระบายสี/.test(n.title||""))return "col"; return "free"; };
+const isArt=n=>!!n&&n.kind===INKKIND&&(n.art===1||(n.art!==0&&artKind(n)!=="free"));
+// หน้าบันทึก: ซ่อนงานวาด (สลับ notes ชั่วคราวระหว่างวาดหน้า)
+{ const _n=noteView; noteView=function(){ const all=notes; notes=all.filter(n=>!isArt(n)); try{ return _n.apply(this,arguments); }finally{ notes=all; } }; }
+const ART={f:(()=>{ try{ return localStorage.getItem("sw-artf")||""; }catch(e){ return ""; } })()};
+function artView(){ const L=notes.filter(isArt).sort((a,b)=>String(b.opened||b.date||"").localeCompare(String(a.opened||a.date||""))), cnt=k=>L.filter(n=>artKind(n)===k).length;
+ const shown=L.filter(n=>!ART.f||artKind(n)===ART.f);
+ const lab={col:"ระบายสี",les:"ฝึกวาด",free:"วาดอิสระ"}, ico={col:"🖌",les:"✏️",free:"∞"};
+ const chip=(k,t,n)=>`<button type="button" class="fchip${ART.f===k?" on":""}" data-artf="${k}"><span>${t}</span><b>${n}</b></button>`;
+ const card=n=>{ const k=artKind(n); return `<div class="art-c" data-arto="${n._id}" role="button" tabindex="0"><div class="art-th">${n.thumb?`<img src="${esc(n.thumb)}" alt="" loading="lazy">`:`<span>${ico[k]}</span>`}</div>
+  <div class="art-m"><span class="tag${k==="col"?" sky":""}">${ico[k]} ${lab[k]}</span><small>${esc(n.date||"")} · ${n.pages||1} หน้า</small></div><b class="art-t">${esc(n.title||"ไม่มีชื่อ")}</b>
+  <div class="art-a"><button type="button" class="ntedit" data-artback="${n._id}" title="ย้ายกลับไปหน้าบันทึก">${svg('<path d="M9 14l-5-5 5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',14)}</button><button type="button" class="ntedit ntdel" data-ntdel="${n._id}" title="ลบ">${svg('<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/>',14)}</button></div></div>`; };
+ return header("🎨 วาดภาพ","ระบายสี · สอนวาดภาพ · วาดอิสระ — แยกจากบันทึกงาน",false)+
+ `<div class="art-bar"><button class="btn" id="artColor">${svg('<path d="M5 11l7-7 7 7-7 7z"/><path d="M5 11h14"/><path d="M20 15s2 2.4 2 3.6a2 2 0 0 1-4 0c0-1.2 2-3.6 2-3.6z"/>',18)}<span>ระบายสี (${COL_N} แบบ)</span></button>
+ <button class="btn" id="artLesson">${svg('<path d="M3 21l3-1 11-11-2-2L4 18z"/><path d="M14 6l2-2 4 4-2 2"/>',18)}<span>สอนวาดภาพ (${LES.length} บท)</span></button>
+ <button class="btn ghost" id="artBoard">${svg('<circle cx="12" cy="12" r="9"/><path d="M8 12c0-2 1.5-3 2.7-3 1.8 0 2.3 3 4.3 3 1.2 0 2-.8 2-2"/>',18)}<span>กระดานวาดอิสระ</span></button>
+ <button class="btn ghost" id="artBook">${svg('<path d="M4 20l1-4L17 4l3 3L8 19z"/><path d="M14 7l3 3"/>',18)}<span>สมุดวาดภาพ</span></button></div>
+ <div class="card art-card"><div class="fbar">${chip("","🎨 ทั้งหมด",L.length)}${chip("col","🖌 ระบายสี",cnt("col"))}${chip("les","✏️ ฝึกวาด",cnt("les"))}${chip("free","∞ วาดอิสระ",cnt("free"))}</div>
+ <div class="art-grid">${shown.map(card).join("")||`<div class="empty">ยังไม่มีผลงาน — เริ่มจาก “ระบายสี” หรือ “สอนวาดภาพ” ด้านบน<br><small>ย้ายสมุดเขียนมือจากหน้าบันทึกมาที่นี่ได้: เปิดสมุด › ⋯ › “ย้ายไปหน้าวาดภาพ”</small></div>`}</div></div>`; }
+{ const _r=render; render=function(){ if(view!=="art"||LOADING||(typeof ink!=="undefined"&&ink.note&&document.body.classList.contains("ink-on")))return _r.apply(this,arguments);
+  LISTBOX={}; el("view").innerHTML=artView(); paintSync(); wire(); if(typeof AI!=="undefined"&&AI.open&&typeof aiPopRender==="function")aiPopRender(); if(typeof pushPlanKick==="function")pushPlanKick(); }; }
+async function artSet(id,v){ const n=notes.find(x=>x._id===id); if(!n)return; n.art=v; try{ await DB.collection("note").doc(id).set({art:v,...(v?{folder:""}:{})},{merge:true}); }catch(e){ const x=explainErr(e); tell("<b>"+esc(x.title)+"</b>"); return; } setFoot(v?"ย้ายไปหน้า 🎨 วาดภาพแล้ว":"ย้ายกลับไปหน้าบันทึกแล้ว"); render(); }
+{ const _w=wire; wire=function(){ _w.apply(this,arguments); if(view!=="art")return;
+  const on=(id,f)=>{ const b=el(id); if(b)b.onclick=f; };
+  on("artColor",()=>inkColorGallery()); on("artLesson",()=>inkLessonGallery());
+  on("artBoard",()=>inkNew({mode:"board",art:1,title:"วาดอิสระ "+fmtDate(isoOf(new Date()))}));
+  on("artBook",()=>inkNew({mode:"page",tpl:"blank",art:1,title:"สมุดวาดภาพ "+fmtDate(isoOf(new Date()))}));
+  document.querySelectorAll("[data-artf]").forEach(b=>b.onclick=()=>{ ART.f=b.dataset.artf; try{ localStorage.setItem("sw-artf",ART.f); }catch(e){} render(); });
+  document.querySelectorAll("[data-arto]").forEach(c=>{ const open=e=>{ if(e.target.closest("button"))return; const n=notes.find(x=>x._id===c.dataset.arto); if(n)inkOpen(n); }; c.onclick=open; c.onkeydown=e=>{ if(e.key==="Enter")open(e); }; });
+  document.querySelectorAll("[data-artback]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); artSet(b.dataset.artback,0); }); }; }
+// สมุด ⋯ เมนู: ย้ายไป/กลับ
+{ const _m=inkMoreMenu; inkMoreMenu=function(a){ const r=_m.apply(this,arguments); try{ const p=el("ink-pop"), n=ink.note&&notes.find(x=>x._id===ink.note._id)||ink.note; if(!p||!n)return r;
+  const b=document.createElement("button"); b.type="button"; b.className="ink-mi"; b.dataset.imart="1"; b.textContent=isArt(n)?"↩ ย้ายกลับไปหน้าบันทึก":"🎨 ย้ายไปหน้าวาดภาพ"; p.insertBefore(b,p.firstChild);
+  b.onclick=async e=>{ e.stopPropagation(); inkClosePop(); const v=isArt(n)?0:1; ink.note.art=v; await artSet(n._id,v); }; }catch(e){ console.error(e); } return r; }; }
+// เลือกหลายรายการในหน้าบันทึก → ย้ายไปวาดภาพ
+{ const _b=nselBar; nselBar=function(){ const r=_b.apply(this,arguments); try{ const bar=el("nsel-bar"); if(!bar||bar.querySelector('[data-ns="art"]'))return r; const x=bar.querySelector('[data-ns="x"]'); const b=document.createElement("button"); b.type="button"; b.className="btn ghost sm"; b.dataset.ns="art"; b.textContent="🎨 ย้ายไปวาดภาพ"; if(!NSEL.ids.size)b.disabled=true; bar.insertBefore(b,x);
+  b.onclick=async e=>{ e.stopPropagation(); const ids=[...NSEL.ids].filter(id=>{ const n=notes.find(x=>x._id===id); return n&&n.kind===INKKIND; }); if(!ids.length){ tell("ย้ายได้เฉพาะ “สมุดเขียนมือ / กระดาน” ค่ะ"); return; } for(const id of ids){ const n=notes.find(x=>x._id===id); if(n)n.art=1; try{ await DB.collection("note").doc(id).set({art:1,folder:""},{merge:true}); }catch(er){} } setFoot("ย้าย "+ids.length+" สมุดไปหน้าวาดภาพแล้ว"); NSEL.ids.clear(); render(); }; }catch(e){} return r; }; }
 function gate(mode){
 gateMode=mode;
 const b=el("gatebody");
