@@ -1010,6 +1010,21 @@ body.psheet-on .psh.week .wc{min-height:380px}
 .notecard.nsel-on{box-shadow:0 0 0 3px var(--accent)}.notecard.nsel-on .nsel-ck{background:var(--accent);border-color:var(--accent)}
 .nsel-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:80;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;max-width:94vw;background:var(--card);border-radius:18px;padding:10px 14px;box-shadow:0 12px 32px rgba(18,40,70,.25),0 0 0 1px var(--line)}
 .nsel-bar b{margin-right:4px}
+/* ===== ล็อกแอป ===== */
+dialog.applock{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;background:var(--paper);display:flex;align-items:center;justify-content:center;box-shadow:none}
+dialog.applock:not([open]){display:none}
+dialog.applock::backdrop{background:var(--paper);-webkit-backdrop-filter:none;backdrop-filter:none}
+html.al-on body>*:not(dialog){visibility:hidden}
+.al-box{display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px;max-width:340px;width:100%}
+.al-box.shake{animation:alsh .4s}@keyframes alsh{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+.al-logo{width:64px;height:64px;border-radius:16px}.al-t{font-family:var(--head);font-size:22px;font-weight:600}.al-s{font-size:14px;color:var(--ink-3);min-height:20px;text-align:center}.al-s.bad{color:var(--over)}
+.al-dots{display:flex;gap:12px;margin:6px 0}.al-dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink-3)}.al-dots i.on{background:var(--ink);border-color:var(--ink)}
+.al-in{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.al-pad{display:grid;grid-template-columns:repeat(3,76px);gap:14px;margin-top:6px}
+.al-k{width:76px;height:76px;border-radius:50%;border:0;background:var(--card);color:var(--ink);font:inherit;font-size:28px;font-weight:500;cursor:pointer;box-shadow:var(--sh-m);touch-action:manipulation}
+.al-k:active{background:var(--accent-soft)}.al-k:focus:not(:focus-visible){outline:none}.al-fn,.al-bio{background:transparent;box-shadow:none;font-size:24px}
+.al-ok{margin-top:6px;min-width:200px}.al-forgot{border:0;background:none;color:var(--accent);font:inherit;font-size:13.5px;cursor:pointer;text-decoration:underline}
+.al-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);flex-wrap:wrap}.al-row select{background:var(--paper);border:0;border-radius:10px;padding:8px 12px;font:inherit}
 /* กล่องรายการ (ดูรายการ ›): กว้างขึ้น · ข้อความยาวขึ้นบรรทัดใหม่ · สถานะไม่ถูกตัด */
 dialog#pdlg{width:min(980px,96vw)}
 #pdlg .dlg-b{max-height:calc(100vh - 190px);overflow-y:auto;overflow-x:hidden}
@@ -1613,4 +1628,4 @@ setTimeout(function(){ if(window.__skyBoot)return; var d=document.createElement(
 d.style.cssText="position:fixed;left:16px;right:16px;bottom:16px;z-index:99999;background:#fff;color:#23272c;border-radius:16px;padding:16px 18px;box-shadow:0 8px 30px rgba(0,0,0,.2);font:14px/1.7 sans-serif";
 d.innerHTML="<b>Sky Plan โหลดไม่สำเร็จ</b><br>ลองกด <b>Ctrl+Shift+R</b> (มือถือ: ปิดแอปแล้วเปิดใหม่) · ถ้ายังไม่ขึ้น ส่งข้อความนี้ให้ผู้ดูแล:<br><code style='font-size:12px;word-break:break-all'>"+(window.__errs.join(" | ")||"ไม่พบ error (ไฟล์สคริปต์อาจโหลดไม่ถึง)")+"</code>"; document.body.appendChild(d); },8000);
 </script>
-<script src="app.js?v=14.14.72"></script></body></html>
+<script src="app.js?v=14.14.73"></script></body></html>
