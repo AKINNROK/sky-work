@@ -106,5 +106,6 @@ cols.forEach(([x,w,s])=>{ R(x,224,w,36,{f:C.acc,s:null,r:0}); T(s,x+w/2,242,16,{
 for(let i=0;i<26;i++){ const y=260+i*42; cols.forEach(([x,w])=>R(x,y,w,42,{r:0,s:C.line,f:i%2?"#fafbfb":null})); }
 R(50,1352,800,44,{f:C.soft,s:C.acc,r:0}); T("รวมทั้งเดือน",690,1374,18,{a:"right",c:C.acc,w:700,f:"Mitr"}); R(700,1352,150,44,{f:null,s:C.acc,r:0});
 break; }
+default: if(/^les/.test(key)&&typeof inkLessonDraw==="function")inkLessonDraw(ctx,key,k); else if(typeof inkColDraw==="function")inkColDraw(ctx,key,k); break;
 }
 }

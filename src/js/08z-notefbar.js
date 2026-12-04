@@ -3,9 +3,12 @@
 // โฟลเดอร์ทั้งหมด (+ โฟลเดอร์ · จัดการ · เลือกหลายรายการ) อยู่แถวล่าง แสดงเมื่อกด “แสดงโฟลเดอร์” เท่านั้น (จำค่าไว้ในเครื่อง)
 const FBO_K="sw-fldopen";
 const fbOpen=()=>{ try{ return localStorage.getItem(FBO_K)==="1"; }catch(e){ return false; } };
+// v14.14.81: ตัวเลขบนชิป = จำนวนการ์ดที่จะเห็นจริง (ใช้ตัวกรองเดียวกับรายการ: คลัง/ประเภท/คำค้น/รวมโฟลเดอร์ย่อย)
+const fbPool=arch=>{ const fk=R.noteKind||"", q=(R.noteQ||"").toLowerCase(); return notes.filter(n=>ntArch(n)===!!arch&&(!fk||n.kind===fk)&&(!q||((n.title||"")+" "+ntPlain(n)+" "+(n.tag||"")).toLowerCase().includes(q))); };
+function fbCount(key,pool){ const P=pool||fbPool(R.noteArch); if(key==="__none")return P.filter(n=>!n.folder||!folderOf(n.folder)).length; const ids=new Set(R.noteSub===false&&key===R.noteFolder?[key]:fldDesc(key)); return P.filter(n=>ids.has(n.folder)).length; }
 noteFolderBar=function(){
  const cur=R.noteFolder||"", arch=!!R.noteArch, inF=!!(cur&&cur!=="__none"&&cur!=="__pin"&&folderOf(cur)), open=fbOpen();
- const act=notes.filter(n=>!ntArch(n)), nArch=notes.length-act.length;
+ const act=fbPool(false), nArch=fbPool(true).length;
  const chip=(key,label,n,col,on,extra)=>`<button type="button" class="fchip${on?" on":""}${extra?" "+extra:""}" data-fld="${esc(key)}"${key&&key!=="__none"&&key!=="__pin"?` data-fdrop="${esc(key)}"`:key==="__none"?` data-fdrop=""`:""}>${col?`<i style="background:${col}"></i>`:""}<span>${label}</span><b>${n}</b></button>`;
  const top=`<div class="fbar fbar-main" id="fbar">`+
   chip("__pin","📌 ปักหมุด",act.filter(n=>n.pin).length,"",!arch&&cur==="__pin","fchip-pin")+
@@ -15,9 +18,9 @@ noteFolderBar=function(){
   `<button type="button" class="fchip fchip-arch${arch?" on":""}" id="fld-arch" title="บันทึกที่เก็บเข้าคลัง"><span>🏯 คลัง</span><b>${nArch}</b></button></div>`;
  let rows="";
  if(inF&&!arch){ const path=fldPath(cur), kids=fldKids(cur), sub=R.noteSub!==false;
-  rows+=`<div class="fbar fbar-path" id="fbar1"><span class="fsep">📂</span>${path.map((f,i)=>(i?`<span class="fsep">›</span>`:"")+chip(f.id,esc(f.name),fldCount(f.id),f.color,i===path.length-1)).join("")}</div>`+
-   `<div class="fbar" id="fbar2">${kids.map(f=>chip(f.id,esc(f.name),fldCount(f.id),f.color,false)).join("")}${fldDepth(cur)<FLD_MAXD-1?`<button type="button" class="fchip add" id="fld-addsub">＋ โฟลเดอร์ย่อย</button>`:""}${kids.length?`<button type="button" class="fchip add" id="fld-sub" aria-pressed="${sub}">${sub?"✓ ":""}รวมบันทึกในโฟลเดอร์ย่อย</button>`:""}</div>`; }
- if(open)rows+=`<div class="fbar fbar-flds" id="fbar3">${fldKids("").map(f=>chip(f.id,esc(f.name),fldCount(f.id),f.color,!arch&&(cur===f.id||(inF&&fldPath(cur)[0]&&fldPath(cur)[0].id===f.id)))).join("")}
+  rows+=`<div class="fbar fbar-path" id="fbar1"><span class="fsep">📂</span>${path.map((f,i)=>(i?`<span class="fsep">›</span>`:"")+chip(f.id,esc(f.name),fbCount(f.id),f.color,i===path.length-1)).join("")}</div>`+
+   `<div class="fbar" id="fbar2">${kids.map(f=>chip(f.id,esc(f.name),fbCount(f.id),f.color,false)).join("")}${fldDepth(cur)<FLD_MAXD-1?`<button type="button" class="fchip add" id="fld-addsub">＋ โฟลเดอร์ย่อย</button>`:""}${kids.length?`<button type="button" class="fchip add" id="fld-sub" aria-pressed="${sub}">${sub?"✓ ":""}รวมบันทึกในโฟลเดอร์ย่อย</button>`:""}</div>`; }
+ if(open)rows+=`<div class="fbar fbar-flds" id="fbar3">${fldKids("").map(f=>chip(f.id,esc(f.name),fbCount(f.id),f.color,!arch&&(cur===f.id||(inF&&fldPath(cur)[0]&&fldPath(cur)[0].id===f.id)))).join("")}
 <button type="button" class="fchip add" id="fld-add">＋ โฟลเดอร์</button>${noteFolders.length?`<button type="button" class="fchip add" id="fld-mng">จัดการ</button>`:""}<button type="button" class="fchip add${NSEL.on?" on":""}" id="nsel-tg">${NSEL.on?"✓ กำลังเลือก":"☑ เลือกหลายรายการ"}</button></div>`;
  return top+rows; };
 document.addEventListener("click",e=>{ if(!e.target.closest)return;
