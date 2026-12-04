@@ -44,7 +44,7 @@ document.addEventListener("focusout",()=>tipHide());
 document.addEventListener("touchstart",e=>{ _touchAt=Date.now(); const t=e.target.closest&&e.target.closest("[data-tip]"); if(t){ const p=e.touches[0]; if(_tipFor===t){tipHide();} else tipShow(t,p.clientX,p.clientY); } else tipHide(); },{passive:true});
 window.addEventListener("scroll",tipHide,{passive:true});
 document.addEventListener("keydown",e=>{ if(e.key==="Escape")tipHide(); });
-const APP_VERSION="14.14.78"; const APP_DATE="17 พ.ย. 2026";
+const APP_VERSION="14.14.79"; const APP_DATE="17 พ.ย. 2026";
 const MTH=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
 const MTHFULL=["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
 const DOW=["อา","จ","อ","พ","พฤ","ศ","ส"];
@@ -83,7 +83,7 @@ const legalDue=L=>{ if(!L)return null;
 if(L.expires)return new Date(L.expires);
 if(L.issued&&+L.cycle)return addMonths(L.issued,+L.cycle);
 return null; };
-// v14.14.78: แจ้งเตือนล่วงหน้าต่อรายการ (rmd วัน · ไม่ระบุ = 90 · 0 = ไม่ต้องเตือนล่วงหน้า)
+// v14.14.79: แจ้งเตือนล่วงหน้าต่อรายการ (rmd วัน · ไม่ระบุ = 90 · 0 = ไม่ต้องเตือนล่วงหน้า)
 const lgRmd=L=>L&&L.rmd!=null&&L.rmd!==""&&!isNaN(+L.rmd)?Math.max(0,Math.min(365,+L.rmd)):90;
 const lgMiles=L=>{ const r=lgRmd(L); return [...new Set([r,30,14,7,3,1,0])].filter(m=>m<=r).sort((a,b)=>b-a); };
 const legalState=L=>{
@@ -10524,7 +10524,7 @@ async function alHash(pin,salt,it){ const k=await crypto.subtle.importKey("raw",
  return alB64(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:new TextEncoder().encode(salt),iterations:it||120000},k,256)); }
 const AL={locked:false,buf:"",fails:0,until:0,wait:30};
 function alDlg(){ let d=el("applock"); if(d)return d; d=document.createElement("dialog"); d.id="applock"; d.className="applock"; d.setAttribute("aria-label","แอปล็อกอยู่");
- d.innerHTML=`<div class="al-box"><img src="logo.png" alt="" class="al-logo"><div class="al-t">Sky Plan ล็อกอยู่</div><div class="al-s" id="al-s">ใส่รหัส PIN เพื่อเปิดแอป</div>
+ d.innerHTML=`<div class="al-box" tabindex="-1" autofocus><img src="logo.png" alt="" class="al-logo"><div class="al-t">Sky Plan ล็อกอยู่</div><div class="al-s" id="al-s">ใส่รหัส PIN เพื่อเปิดแอป</div>
  <div class="al-dots" id="al-dots"></div>
  <div class="al-pad">${[1,2,3,4,5,6,7,8,9,"bio",0,"del"].map(k=>k==="bio"?`<button type="button" class="al-k al-bio" data-ak="bio" id="al-bio" aria-label="Face ID / Touch ID">🙂</button>`:k==="del"?`<button type="button" class="al-k al-fn" data-ak="del" aria-label="ลบ">⌫</button>`:`<button type="button" class="al-k" data-ak="${k}">${k}</button>`).join("")}</div>
  <button type="button" class="al-ok btn" id="al-ok">ปลดล็อก</button><button type="button" class="al-forgot" id="al-forgot">ลืมรหัส PIN?</button></div>`;
