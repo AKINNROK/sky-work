@@ -24,3 +24,8 @@ document.addEventListener("click",e=>{ if(!e.target.closest)return;
  if(e.target.closest("#fbar [data-fld],#fbar1 [data-fld],#fbar2 [data-fld],#fbar3 [data-fld]")){ R.noteArch=false; return; }
  const t=e.target.closest("#fld-tg"); if(t){ e.preventDefault(); try{ localStorage.setItem(FBO_K,fbOpen()?"0":"1"); }catch(er){} if(!fbOpen()&&NSEL.on){ NSEL.on=false; NSEL.ids.clear(); } render(); return; }
  const a=e.target.closest("#fld-arch"); if(a){ e.preventDefault(); R.noteArch=!R.noteArch; if(R.noteArch){ R.noteFolder=""; R.notePinAuto=false; } render(); } },true);
+// ---------- ปุ่มลบบนการ์ดบันทึก (ยืนยันก่อน · ย้ายไปถังขยะ กู้คืนได้ 30 วัน) ----------
+document.addEventListener("click",async e=>{ const b=e.target.closest&&e.target.closest("[data-ntdel]"); if(!b)return; e.preventDefault(); e.stopPropagation();
+ const n=notes.find(x=>x._id===b.dataset.ntdel); if(!n)return;
+ const ok=await ask(`<b>ลบ${n.kind===INKKIND?"สมุด":"บันทึก"} “${esc(n.title||"ไม่มีหัวข้อ")}” ใช่ไหมคะ?</b><div style="font-size:13px;margin-top:8px;line-height:1.7;color:var(--ink-3)">ย้ายไปถังขยะ — กู้คืนได้ภายใน 30 วัน ที่ ตั้งค่า › ถังขยะ</div>`,"ลบ");
+ if(!ok)return; try{ await softDel("note",n); setFoot("ลบแล้ว — กู้คืนได้ที่ ตั้งค่า › ถังขยะ"); }catch(er){ const x=explainErr(er); tell("<b>"+esc(x.title)+"</b>"); } },true);
