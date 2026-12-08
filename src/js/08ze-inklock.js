@@ -16,7 +16,8 @@
  const canScroll=(t,dx,dy)=>{ for(let n=t;n&&n!==d;n=n.parentElement){ if(n.id==="ink-stage")return true; if(n.tagName==="INPUT"||n.tagName==="TEXTAREA"||n.tagName==="SELECT"||n.isContentEditable)return true;
    const cs=getComputedStyle(n); if(Math.abs(dy)>=Math.abs(dx)&&/(auto|scroll)/.test(cs.overflowY)&&n.scrollHeight>n.clientHeight+1)return true; if(Math.abs(dx)>Math.abs(dy)&&/(auto|scroll)/.test(cs.overflowX)&&n.scrollWidth>n.clientWidth+1)return true; } return false; };
  let p0=null; d.addEventListener("touchstart",e=>{ const t=e.touches[0]; p0=t?[t.clientX,t.clientY]:null; },{passive:true,capture:true});
- d.addEventListener("touchmove",e=>{ if(!on()||e.touches.length>1||!p0)return; const t=e.touches[0], dx=t.clientX-p0[0], dy=t.clientY-p0[1]; if(!canScroll(e.target,dx,dy)&&e.cancelable)e.preventDefault(); },{passive:false,capture:false});
+ d.addEventListener("touchmove",e=>{ if(!on()||e.touches.length>1||!p0)return; const t=e.touches[0]; if(t&&t.touchType==="stylus")return;   // v14.14.93: ไม่ยุ่งกับ Apple Pencil
+ const dx=t.clientX-p0[0], dy=t.clientY-p0[1]; if(!canScroll(e.target,dx,dy)&&e.cancelable)e.preventDefault(); },{passive:false,capture:false});
  addEventListener("scroll",()=>{ if(on()&&document.documentElement.classList.contains("ink-lock")&&scrollY)scrollTo(0,0); },{passive:true});
  if(window.visualViewport)visualViewport.addEventListener("scroll",()=>{ if(on())snap(); });
  // ---- ความสูงคงที่ (อัปเดตเฉพาะตอนเปิด/หมุนจอ/ปรับขนาดจริง ไม่ใช่ตอนคีย์บอร์ดขึ้น) ----
@@ -33,3 +34,7 @@
  // ระหว่างพิมพ์ชื่อ: ถ้ากระดานถูกเลื่อนเองโดยไม่ได้แตะพื้นที่เขียน → คืนตำแหน่งทันที
  { const _a=inkApply; inkApply=function(){ if(keep&&!moved&&ink.note){ if(ink.board){ ink.vx=keep.vx; ink.vy=keep.vy; ink.z=keep.z; } else ink.z=keep.z; } return _a.apply(this,arguments); }; }
 })();
+// v14.14.93: ผลวัด (⋯ › วัดความลื่น) แนบสถานะเพิ่ม ใช้ไล่ปัญหาปากกาบนอุปกรณ์จริง
+{ const _r=inkDiagReport; inkDiagReport=function(){ const r=_r.apply(this,arguments); const a=document.activeElement;
+ const x="สถานะ: tool="+ink.tool+" · นิ้ว="+ink.fingerMode+" · penSeen="+!!ink.penSeen+" · penDown="+!!ink.penDown+" · ptrs="+(ink.ptrs?ink.ptrs.size:0)+" · drag="+(ink.drag?ink.drag.mode:"-")+" · โฟกัส="+((a&&(a.id||a.tagName))||"-")+" · lock="+document.documentElement.classList.contains("ink-lock")+" · สูง="+(el("inkdlg").style.height||"auto")+" · "+navigator.userAgent.replace(/^.*?\(([^)]*)\).*$/,"$1");
+ return Array.isArray(r)?[...r,x]:String(r)+"\n"+x; }; }
