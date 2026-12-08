@@ -33,9 +33,15 @@ const NSEL={on:false,ids:new Set()};
 function nselBar(){ let b=el("nsel-bar"); if(!NSEL.on||view!=="note"){ if(b)b.remove(); return; }
  if(!b){ b=document.createElement("div"); b.id="nsel-bar"; b.className="nsel-bar"; document.body.appendChild(b); }
  const n=NSEL.ids.size;
- b.innerHTML=`<b>เลือก ${n} รายการ</b><button type="button" class="btn ghost sm" data-ns="all">เลือกทั้งหมดที่เห็น</button><button type="button" class="btn sm" data-ns="move"${n?"":" disabled"}>📁 ย้ายไปโฟลเดอร์…</button><button type="button" class="btn ghost sm" data-ns="pin"${n?"":" disabled"}>📌 ปักหมุด</button><button type="button" class="btn ghost sm" data-ns="unpin"${n?"":" disabled"}>เลิกปักหมุด</button><button type="button" class="btn ghost sm" data-ns="x">เสร็จ</button>`;
+ b.innerHTML=`<b>เลือก ${n} รายการ</b><button type="button" class="btn ghost sm" data-ns="all">เลือกทั้งหมดที่เห็น</button><button type="button" class="btn sm" data-ns="move"${n?"":" disabled"}>📁 ย้ายไปโฟลเดอร์…</button><button type="button" class="btn ghost sm" data-ns="pin"${n?"":" disabled"}>📌 ปักหมุด</button><button type="button" class="btn ghost sm" data-ns="unpin"${n?"":" disabled"}>เลิกปักหมุด</button><button type="button" class="btn ghost sm" data-ns="arch"${n?"":" disabled"}>🏯 เก็บเข้าคลัง</button><button type="button" class="btn ghost sm ns-del" data-ns="del"${n?"":" disabled"}>🗑 ลบ</button>${n?`<button type="button" class="btn ghost sm" data-ns="none">ล้างที่เลือก</button>`:""}<button type="button" class="btn ghost sm" data-ns="x">เสร็จ</button>`;
  b.onclick=async e=>{ const x=e.target.closest("[data-ns]"); if(!x)return; const k=x.dataset.ns, ids=[...NSEL.ids];
   if(k==="x"){ NSEL.on=false; NSEL.ids.clear(); render(); return; }
+  if(k==="none"){ NSEL.ids.clear(); nselPaint(); return; }
+  if(k==="arch"){ let ok=0; for(const id of ids){ if(await ntSet(id,{arch:true,pin:false}))ok++; } setFoot("เก็บเข้าคลังแล้ว "+ok+" รายการ (ไม่ได้ลบ · ยังอยู่ในโฟลเดอร์เดิม)"); NSEL.ids.clear(); nselPaint(); return; }
+  if(k==="del"){ const L=ids.map(id=>notes.find(x=>x._id===id)).filter(Boolean); if(!L.length)return;
+   const ok=await ask(`<b>ลบ ${L.length} รายการที่เลือกใช่ไหมคะ?</b><div style="font-size:13px;margin-top:8px;line-height:1.7;color:var(--ink-3)">${L.slice(0,6).map(n=>"• "+esc(n.title||"ไม่มีหัวข้อ")).join("<br>")}${L.length>6?"<br>… และอีก "+(L.length-6)+" รายการ":""}<br><br>ย้ายไปถังขยะ — กู้คืนได้ภายใน 30 วัน ที่ ตั้งค่า › ถังขยะ</div>`,"ลบ "+L.length+" รายการ");
+   if(!ok)return; let done=0; for(const n of L){ try{ await softDel("note",n); done++; }catch(er){ const x=explainErr(er); tell("<b>"+esc(x.title)+"</b>"); break; } }
+   setFoot("ลบแล้ว "+done+" รายการ — กู้คืนได้ที่ ตั้งค่า › ถังขยะ"); NSEL.ids.clear(); nselPaint(); return; }
   if(k==="all"){ document.querySelectorAll("#view .notecard[data-nt]").forEach(c=>NSEL.ids.add(c.dataset.nt)); nselPaint(); return; }
   if(k==="move"){ const v=await pickFolder(""); if(v===null)return; await noteMoveTo(ids,v); setFoot("ย้าย "+ids.length+" บันทึกไป"+(v?"โฟลเดอร์ “"+folderName(v)+"”":"ยังไม่จัดโฟลเดอร์")+" แล้ว"); NSEL.ids.clear(); nselPaint(); return; }
   if(k==="pin"||k==="unpin"){ for(const id of ids){ try{ await DB.collection("note").doc(id).set({pin:k==="pin"},{merge:true}); }catch(er){} } setFoot((k==="pin"?"ปักหมุด ":"เลิกปักหมุด ")+ids.length+" บันทึกแล้ว"); NSEL.ids.clear(); nselPaint(); } }; }

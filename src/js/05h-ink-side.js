@@ -106,7 +106,10 @@ document.addEventListener("fullscreenchange",()=>{ if(!document.fullscreenElemen
   if(b.dataset.plc){ ink.color.laser=b.dataset.plc; inkSetSave(); inkPresBar(); return; }
  });
  dlg.addEventListener("input",e=>{ if(e.target.id==="ink-sq")inkSearchRun(); });
- dlg.addEventListener("change",async e=>{ const t=e.target; if(t.dataset&&t.dataset.ipaperc){ const d={paper:t.value}; Object.assign(ink.note,d); try{ await DB.collection("note").doc(ink.note._id).set(d,{merge:true}); }catch(er){} inkRedraw(); } });
+ // v14.14.92: สีกระดาษเลือกเอง — iPad: เมนูปิดก่อนตัวเลือกสีส่ง change → ผูกกับช่องสีโดยตรง + ใช้ input (เปลี่ยนสดขณะเลือก) · บันทึกหน่วงเล็กน้อย
+ let ppT=0; const ppApply=(v,save)=>{ if(!ink.note||!/^#[0-9a-f]{6}$/i.test(v||""))return; ink.note.paper=v; const lv=notes.find(n=>n._id===ink.note._id); if(lv)lv.paper=v; inkRedraw(); clearTimeout(ppT); const id=ink.note._id; ppT=setTimeout(async()=>{ try{ await DB.collection("note").doc(id).set({paper:v},{merge:true}); }catch(er){} },save?0:500); };
+ const ppBind=root=>{ (root||document).querySelectorAll("input[data-ipaperc]").forEach(inp=>{ if(inp._pp)return; inp._pp=1; inp.addEventListener("input",()=>ppApply(inp.value,false)); inp.addEventListener("change",()=>ppApply(inp.value,true)); }); };
+ { const pop=el("ink-pop"); if(pop)new MutationObserver(()=>ppBind(pop)).observe(pop,{childList:true,subtree:true}); ppBind(dlg); new MutationObserver(()=>ppBind(dlg.querySelector("#ink-side"))).observe(dlg.querySelector("#ink-side")||dlg,{childList:true,subtree:true}); }
  document.addEventListener("keydown",e=>{ if(!ink.note||!el("inkdlg").open||!ink.pres)return; const k=e.key;
   if(k==="ArrowRight"||k==="PageDown"||k===" "||k==="ArrowDown"){ e.preventDefault(); if(!ink.board){ inkGo(ink.cur+1); inkPresBar(); } }
   else if(k==="ArrowLeft"||k==="PageUp"||k==="ArrowUp"){ e.preventDefault(); if(!ink.board){ inkGo(ink.cur-1); inkPresBar(); } } });

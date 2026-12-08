@@ -16,8 +16,8 @@ const COL_DEFS=[
 INK_TPLS.push(...COL_DEFS.map((d,i)=>({k:"col"+(i+1),n:d[1],g:"ระบายสี",d:d[2],need:""})));
 const colRng=s=>{ let a=s>>>0; return ()=>{ a=(a+0x6D2B79F5)|0; let t=Math.imul(a^(a>>>15),1|a); t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; }; };
 function inkColDraw(ctx,key,k){
- const idx=+String(key).slice(3); const def=COL_DEFS[idx-1]; if(!def)return; const kind=def[0][0], v=+def[0].slice(1);
- const rnd=colRng(idx*7919+31), R=(a,b)=>a+(b-a)*rnd(), RI=(a,b)=>Math.floor(R(a,b+1)), PICK=a=>a[Math.floor(rnd()*a.length)];
+ const isNew=/^cn\d+$/.test(String(key)); const idx=isNew?+String(key).slice(2):+String(key).slice(3); const def=isNew?["cn"+idx]:COL_DEFS[idx-1]; if(!def)return; const kind=isNew?"N":def[0][0], v=isNew?idx:+def[0].slice(1);
+ const rnd=colRng(isNew?idx*104729+977:idx*7919+31), R=(a,b)=>a+(b-a)*rnd(), RI=(a,b)=>Math.floor(R(a,b+1)), PICK=a=>a[Math.floor(rnd()*a.length)];
  const TAU=Math.PI*2, INK="#1f2328";
  ctx.save(); ctx.lineJoin="round"; ctx.lineCap="round"; ctx.strokeStyle=INK;
  const W=w=>{ ctx.lineWidth=Math.max(.5,w*k); };
@@ -86,6 +86,8 @@ function inkColDraw(ctx,key,k){
  // ---------- รูปทรงทั่วไป ----------
  const heartPath=(cx,cy,s)=>{ M(cx,cy+s*.95); C(cx-s*1.25,cy+s*.2,cx-s*1.05,cy-s*.85,cx,cy-s*.35); C(cx+s*1.05,cy-s*.85,cx+s*1.25,cy+s*.2,cx,cy+s*.95); ctx.closePath(); };
  function cloud(x,y,w){ const cs=[[0,0,.32],[.3,-.12,.36],[.62,0,.3],[.86,.05,.22],[.15,.12,.25],[.48,.12,.28]]; W(5); cs.forEach(([a,b,c])=>circ(x+a*w,y+b*w,c*w*.55,false)); ctx.fillStyle="#fff"; cs.forEach(([a,b,c])=>{ B(); A(x+a*w,y+b*w,c*w*.55); ctx.fill(); }); W(1.2); for(let i=0;i<3;i++){ B(); const sx=x+R(.1,.6)*w, sy=y+R(-.05,.08)*w; for(let a=0;a<TAU*1.8;a+=.3){ const rr=a/(TAU*1.8)*w*.08; const px=sx+Math.cos(a)*rr, py=sy+Math.sin(a)*rr; a?L(px,py):M(px,py); } ctx.stroke(); } }
+ // ---------- ชุดใหม่ (cn*) → 05c5-ink-color2.js ----------
+ if(kind==="N"){ ctx.fillStyle="#fff"; try{ inkCol2Draw({ctx,k,R,RI,PICK,rnd,TAU,INK,W,B,M,L,Q,C,A,FS,circ,dot,clip,pat,PATS,petal,flower,leaf,mandala,frame,heartPath,cloud},v); }catch(e){ console.error(e); } ctx.restore(); return; }
  // ---------- วาดตามแบบ ----------
  ctx.fillStyle="#fff";
  if(kind==="m"){ const fr=v%3===0, bgDots=v%4===1; if(fr){ frame(40,0); W(1.4); for(const [x,y] of [[90,90],[910,90],[90,1324],[910,1324]]){ circ(x,y,22,"#fff"); dot(x,y,5); } }
@@ -173,15 +175,15 @@ async function inkBoardAddSheet(key,title){ if(!ink.note||!ink.board)return; ink
 // แกลเลอรี: เพิ่มกลุ่ม “ระบายสี” · โหมดกระดาน = หน้าเปล่า A4 + ระบายสี
 { const _p=inkGalleryPaint; inkGalleryPaint=function(){ const r=_p.apply(this,arguments); try{ const body=el("tg-body"), sel=inkG.sel;
   const card=(k,n,d,img)=>`<button type="button" class="tg-c${sel===k?" on":""}" data-tg="${k}">${img?`<img src="${img}" alt="" loading="lazy">`:""}<b>${esc(n)}</b><small>${esc(d||"")}</small></button>`;
-  const cols=INK_TPLS.filter(t=>t.g==="ระบายสี").map(t=>card(t.k,t.n,t.d,inkTplPreview(t.k))).join("");
-  if(inkG.mode==="board"){ body.innerHTML=`<div class="tg-sec">หน้าเปล่า</div><div class="tg-grid">${card("a4blank","หน้าเปล่า A4","กรอบกระดาษขาว ขนาด A4",inkTplPreview("blank"))}</div><div class="tg-sec">ระบายสี · ${COL_DEFS.length} แบบ</div><div class="tg-grid">${cols}</div>`;
+  const cols=colGal().map(t=>card(t.k,t.n,t.d,inkTplPreview(t.k))).join("");
+  if(inkG.mode==="board"){ body.innerHTML=`<div class="tg-sec">หน้าเปล่า</div><div class="tg-grid">${card("a4blank","หน้าเปล่า A4","กรอบกระดาษขาว ขนาด A4",inkTplPreview("blank"))}</div><div class="tg-sec">ระบายสี · ${COL_N} แบบ</div><div class="tg-grid">${cols}</div>`;
    el("tg-ok").textContent="วางลงกระดาน"; el("tg-h").textContent="เพิ่มหน้าลงกระดานกว้าง"; return r; }
-  const opt=body.querySelector(".tg-opt"), sec=document.createElement("div"); sec.innerHTML=`<div class="tg-sec">ระบายสี · ${COL_DEFS.length} แบบ</div><div class="tg-grid">${cols}</div>`;
+  const opt=body.querySelector(".tg-opt"), sec=document.createElement("div"); sec.innerHTML=`<div class="tg-sec">ระบายสี · ${COL_N} แบบ</div><div class="tg-grid">${cols}</div>`;
   [...sec.childNodes].forEach(n=>body.insertBefore(n,opt||null)); }catch(e){ console.error(e); } return r; }; }
 (function(){ const ok=el("tg-ok"); if(!ok)return; ok.addEventListener("click",e=>{ if(inkG.mode!=="board")return; e.stopImmediatePropagation(); e.preventDefault(); const sel=inkG.sel; el("inktpl").close();
- if(sel==="a4blank")inkBoardAddSheet("a4blank","หน้าเปล่า A4"); else if(/^col\d+$/.test(sel))inkBoardAddSheet(sel,INK_TPLN(sel)); },true); })();
+ if(sel==="a4blank")inkBoardAddSheet("a4blank","หน้าเปล่า A4"); else if(/^(col\d+|cn\d+)$/.test(sel))inkBoardAddSheet(sel,INK_TPLN(sel)); },true); })();
 function inkBoardGallery(){ inkG.mode="board"; inkG.sel="col1"; inkGalleryPaint(); el("inktpl").showModal(); }
 { const _m=inkTplMenu; inkTplMenu=function(a){ const r=_m.apply(this,arguments); try{ if(!ink.board)return r; const p=el("ink-pop"); if(!p||p.hidden)return r;
-  const box=document.createElement("div"); box.innerHTML=`<div class="ink-ph">เพิ่มหน้าลงกระดาน</div><div class="ink-row"><button type="button" class="ink-opt" data-icsheet="a4blank">📄 หน้าเปล่า A4</button><button type="button" class="ink-opt" data-icsheet="gal">🎨 หน้าระบายสี (${COL_DEFS.length} แบบ)…</button></div>`;
+  const box=document.createElement("div"); box.innerHTML=`<div class="ink-ph">เพิ่มหน้าลงกระดาน</div><div class="ink-row"><button type="button" class="ink-opt" data-icsheet="a4blank">📄 หน้าเปล่า A4</button><button type="button" class="ink-opt" data-icsheet="gal">🎨 หน้าระบายสี (${COL_N} แบบ)…</button></div>`;
   p.insertBefore(box,p.firstChild); box.addEventListener("click",e=>{ const b=e.target.closest("[data-icsheet]"); if(!b)return; e.stopPropagation(); inkClosePop();
    if(b.dataset.icsheet==="a4blank")inkBoardAddSheet("a4blank","หน้าเปล่า A4"); else inkBoardGallery(); }); }catch(e){ console.error(e); } return r; }; }

@@ -173,13 +173,13 @@ function inkLessonDraw(ctx,key,k){ const i=+String(key).slice(3), L=LES[i-1]; if
     sec.innerHTML=`<div class="tg-sec">สอนวาดภาพ · ${LES.length} บท</div><div class="tg-grid">${INK_TPLS.filter(t=>t.g==="สอนวาดภาพ").map(t=>`<button type="button" class="tg-c${sel===t.k?" on":""}" data-tg="${t.k}"><img src="${inkTplPreview(t.k)}" alt="" loading="lazy"><b>${esc(t.n)}</b><small>${esc(t.d)}</small></button>`).join("")}</div>`;
     [...sec.childNodes].forEach(n=>body.insertBefore(n,opt||null)); return r; }
    const body=el("tg-body"), sel=inkG.sel, card=t=>`<button type="button" class="tg-c${sel===t.k?" on":""}" data-tg="${t.k}"><img src="${inkTplPreview(t.k)}" alt="" loading="lazy"><b>${esc(t.n)}</b><small>${esc(t.d||"")}</small></button>`;
-   if(inkG.mode==="color"){ body.innerHTML=`<div class="tg-sec">หน้าระบายสี · ${COL_DEFS.length} แบบ — เลือกแล้วใช้เครื่องมือ 🪣 ถังสี / ปากกา / ไฮไลต์ ระบายได้เลย</div><div class="tg-grid">${INK_TPLS.filter(t=>t.g==="ระบายสี").map(card).join("")}</div>`; el("tg-h").textContent="ระบายสี — เลือกภาพ"; el("tg-ok").textContent="เริ่มระบายสี"; return r; }
+   if(inkG.mode==="color"){ body.innerHTML=`<div class="tg-sec">หน้าระบายสี · ${COL_N} แบบ — เลือกแล้วใช้เครื่องมือ 🪣 ถังสี / ปากกา / ไฮไลต์ ระบายได้เลย</div><div class="tg-grid">${colGal().map(card).join("")}</div>`; el("tg-h").textContent="ระบายสี — เลือกภาพ"; el("tg-ok").textContent="เริ่มระบายสี"; return r; }
    let h=`<div class="tg-sec">หลักสูตรเต็ม</div><div class="tg-grid"><button type="button" class="tg-c${sel==="lesall"?" on":""}" data-tg="lesall"><span class="tg-board">📚</span><b>สมุดฝึกวาดครบ ${LES.length} บท</b><small>ระดับ 1–6 · เริ่มต้นถึงมืออาชีพ</small></button></div>`;
    for(let lv=1;lv<=6;lv++)h+=`<div class="tg-sec">${LES_LV[lv]}</div><div class="tg-grid">${INK_TPLS.filter(t=>t.g==="สอนวาดภาพ"&&t.lv===lv).map(card).join("")}</div>`;
    body.innerHTML=h; el("tg-h").textContent="สอนวาดภาพ — เลือกบทเรียน"; el("tg-ok").textContent=sel==="lesall"?"สร้างสมุดฝึกครบทุกบท":"เริ่มบทนี้"; }catch(e){ console.error(e); } return r; }; }
 (function(){ const ok=el("tg-ok"); if(!ok)return; ok.addEventListener("click",e=>{ const m=inkG.mode; if(m!=="lesson"&&m!=="color")return; e.stopImmediatePropagation(); e.preventDefault(); const sel=inkG.sel; el("inktpl").close();
- if(m==="color"){ if(/^col\d+$/.test(sel))inkNew({mode:"page",tpl:"blank",pages:[{k:sel}],title:"ระบายสี: "+INK_TPLN(sel)}); return; }
- if(sel==="lesall")inkNew({mode:"page",tpl:"blank",pages:LES.map((_,i)=>({k:"les"+(i+1)})),title:"สมุดฝึกวาดภาพ (ครบ "+LES.length+" บท)"});
- else if(/^les\d+$/.test(sel))inkNew({mode:"page",tpl:"blank",pages:[{k:sel}],title:"ฝึกวาด: "+INK_TPLN(sel)}); },true); })();
+ if(m==="color"){ if(/^(col\d+|cn\d+)$/.test(sel))inkNew({mode:"page",tpl:"blank",art:1,pages:[{k:sel}],title:"ระบายสี: "+INK_TPLN(sel)}); return; }
+ if(sel==="lesall")inkNew({mode:"page",tpl:"blank",art:1,pages:LES.map((_,i)=>({k:"les"+(i+1)})),title:"สมุดฝึกวาดภาพ (ครบ "+LES.length+" บท)"});
+ else if(/^les\d+$/.test(sel))inkNew({mode:"page",tpl:"blank",art:1,pages:[{k:sel}],title:"ฝึกวาด: "+INK_TPLN(sel)}); },true); })();
 function inkLessonGallery(){ inkG.mode="lesson"; inkG.sel="lesall"; inkGalleryPaint(); el("inktpl").showModal(); }
 function inkColorGallery(){ inkG.mode="color"; inkG.sel="col1"; inkGalleryPaint(); el("inktpl").showModal(); }
