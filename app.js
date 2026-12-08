@@ -44,7 +44,7 @@ document.addEventListener("focusout",()=>tipHide());
 document.addEventListener("touchstart",e=>{ _touchAt=Date.now(); const t=e.target.closest&&e.target.closest("[data-tip]"); if(t){ const p=e.touches[0]; if(_tipFor===t){tipHide();} else tipShow(t,p.clientX,p.clientY); } else tipHide(); },{passive:true});
 window.addEventListener("scroll",tipHide,{passive:true});
 document.addEventListener("keydown",e=>{ if(e.key==="Escape")tipHide(); });
-const APP_VERSION="14.14.86"; const APP_DATE="4 ธ.ค. 2026";
+const APP_VERSION="14.14.92"; const APP_DATE="8 ธ.ค. 2026";
 const MTH=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
 const MTHFULL=["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
 const DOW=["อา","จ","อ","พ","พฤ","ศ","ส"];
@@ -85,6 +85,12 @@ if(L.issued&&+L.cycle)return addMonths(L.issued,+L.cycle);
 return null; };
 // v14.14.85: แจ้งเตือนล่วงหน้าต่อรายการ (rmd วัน · ไม่ระบุ = 90 · 0 = ไม่ต้องเตือนล่วงหน้า)
 // v14.14.86: ระบายสี 40 แบบใหม่ไม่ซ้ำกัน (สัตว์/ทะเล/ดอกไม้/วิว/ของใช้/ลวดลาย) + “ภาพของฉัน” อัปโหลดภาพระบายสีเอง แปลงเป็นลายเส้นอัตโนมัติ
+// v14.14.87: คลังแยกตามโฟลเดอร์ — บันทึกในคลังยังอยู่ในโฟลเดอร์เดิม · ชิปโฟลเดอร์แสดงจำนวนในคลัง 🏯 · ปุ่ม “คลังของโฟลเดอร์นี้”
+// v14.14.88: ทดสอบแบบผู้ใช้ → ปุ่มลอยไม่บังบนมือถือ · “เพิ่มงาน/บันทึก” ขึ้นบนสุด · คลังอัตโนมัติ 60 วัน + แจ้งล่วงหน้า 3 วัน + บันทึกประชุมไม่เข้าคลังเอง · ปุ่มเล็กขยายสำหรับนิ้ว · ตัดปุ่มวาดภาพซ้ำ
+// v14.14.89: สมุด/กระดานบน iPad — ส่วนหัวล็อกไม่เลื่อน เลื่อนได้เฉพาะพื้นที่เขียน (ทั้งแนวตั้ง/แนวนอน) · บันทึก & ไอเดีย เรียงตามเวลาแก้ไข/สร้างล่าสุด (มีเวลา ชม:นาที บนการ์ด)
+// v14.14.90: หน้าระบายสี/ฝึกวาด มีแถบ “ระบายสี” เห็นชัด (ถังสี · ปากกา · ไฮไลต์ · ยางลบ · เลื่อน + 24 สี) · เปิดหน้าระบายสีเลือกถังสีให้อัตโนมัติ · ถังสีในแถบหลักมีแถบสีแล้ว
+// v14.14.91: เลือกหลายรายการ → ลบ (ไปถังขยะ ยืนยันก่อน) · เก็บเข้าคลัง · ล้างที่เลือก
+// v14.14.92: สีกระดาษ “เลือกสีเอง” บน iPad ไม่เปลี่ยน → แก้ (ผูกช่องสีโดยตรง + เปลี่ยนสดขณะเลือก)
 const lgRmd=L=>L&&L.rmd!=null&&L.rmd!==""&&!isNaN(+L.rmd)?Math.max(0,Math.min(365,+L.rmd)):90;
 const lgMiles=L=>{ const r=lgRmd(L); return [...new Set([r,30,14,7,3,1,0])].filter(m=>m<=r).sort((a,b)=>b-a); };
 const legalState=L=>{
@@ -550,7 +556,7 @@ const CFG_BAKED={url:"https://bakdblnqllcoltbgbwpe.supabase.co",key:"eyJhbGciOiJ
 let cfg=CFG_BAKED.url?CFG_BAKED:(()=>{try{return JSON.parse(localStorage.getItem("sw-cfg")||"null")||{url:"",key:""}}catch(e){return{url:"",key:""}}})();
 let SB=null, uid=null;
 let hrdata={manpower:{},certified:{},dsd:{},subsidy:{pct:70,rate:200}};
-let legal=[], idx=[], notes=[], secs=[], secEx=[], secPin=null, NT_DAYS=20, RMC={ap:1,lead:30,title:0,kpi:1,kday:25};
+let legal=[], idx=[], notes=[], secs=[], secEx=[], secPin=null, NT_DAYS=60, RMC={ap:1,lead:30,title:0,kpi:1,kday:25};
 const TRASH={items:[],ledger:[],legal:[],index:[],note:[]};
 const TRASH_DAYS=30;
 const cache={items:new Map(),ledger:new Map(),legal:new Map(),index:new Map(),note:new Map(),sec:new Map(),meta:new Map()};
@@ -563,8 +569,13 @@ listeners[coll].forEach(cb=>cb({docs,size:docs.length,empty:!docs.length,docChan
 const emitMeta=id=>{(listeners.meta.get(id)||[]).forEach(cb=>cb(snapDoc(id,cache.meta.get(id))));};
 const uuid=()=>crypto.randomUUID?crypto.randomUUID():"id"+Date.now()+Math.random().toString(36).slice(2);
 let lastErr=null;
+function ntStamp(coll,data,prev){
+if(coll!=="note"||!data)return;{ const now=new Date().toISOString(), sig=o=>o?JSON.stringify(["title","body","updated","pages","kind","tag","files","color"].map(k=>o[k]===undefined?null:o[k])):"";   // v14.14.89: เวลาแก้ไข/สร้างล่าสุด (mt) — นับเฉพาะเนื้อหาเปลี่ยน ไม่นับการเปิดอ่าน/ปักหมุด/ย้ายโฟลเดอร์
+ if(!prev){ data.ct=data.ct||now; data.mt=data.mt||now; } else { if(prev.ct&&!data.ct)data.ct=prev.ct; if(sig(prev)!==sig(data))data.mt=now; else if(prev.mt&&!data.mt)data.mt=prev.mt; } }
+}
 async function up(coll,id,data){
 const prev=cache[coll].get(id);
+ntStamp(coll,data,prev);
 cache[coll].set(id,data); coll==="meta"?emitMeta(id):emit(coll);
 const {error}=await SB.from("rows").upsert({id,uid,kind:coll,data,updated_at:new Date().toISOString()});
 if(error){
@@ -2691,7 +2702,7 @@ const NOTEKIND_ALL=()=>[...NOTEKIND,INKKIND];
 function ntCardHtml(n,vault){ return `<div class="notecard" data-nt="${n._id}" style="border-left:5px solid ${n.color||"var(--accent-2)"}">
 <div class="nh"><span class="tag${n.kind==="ไอเดีย"||n.kind===INKKIND?" sky":""}">${esc(n.kind||"โน้ต")}</span>
 ${n.pin?`<span class="tag sky">ปักหมุด</span>`:""}${noteFolderTag(n)}${(n.files||[]).length?`<span class="tag" title="ไฟล์แนบ">📎 ${n.files.length}</span>`:""}
-<span style="margin-left:auto;font-size:12px;color:var(--ink-3)">${esc(n.date||"")}</span>
+<span style="margin-left:auto;font-size:12px;color:var(--ink-3)" title="แก้ไข/สร้างล่าสุด">${ntWhen(n)}</span>
 <span class="ntacts"><button class="ntedit" data-ntmv="${n._id}" title="ย้ายไปโฟลเดอร์" aria-label="ย้ายไปโฟลเดอร์">${svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',14)}</button>
 ${ntArchBtn(n,vault)}<button class="ntedit" data-ntedit="${n._id}" title="แก้ไข" aria-label="แก้ไข">${svg('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',14)}</button><button class="ntedit ntdel" data-ntdel="${n._id}" title="ลบ" aria-label="ลบ">${svg('<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/>',14)}</button></span></div>
 <div class="nt1">${esc(n.title||"(ไม่มีหัวข้อ)")}</div>
@@ -2722,7 +2733,7 @@ ${noteFolderBar()}
 <div class="toolbar" style="margin-bottom:6px">
 <input type="search" id="nt-q" placeholder="ค้นหาในบันทึก" value="${esc(R.noteQ||"")}">
 <select id="nt-kind">${opt([["","ทุกประเภท"],...NOTEKIND_ALL().map(x=>[x,x])],fk)}</select>
-<select id="nt-sort" aria-label="เรียงลำดับ">${opt([["","เรียง: ปักหมุด + วันที่ล่าสุด"],["opened","เรียง: เปิดใช้ล่าสุด"],["old","เรียง: เก่าสุดก่อน"],["title","เรียง: ชื่อ ก–ฮ"]],R.noteSort||"")}</select>
+<select id="nt-sort" aria-label="เรียงลำดับ">${opt([["","เรียง: ปักหมุด + แก้ไขล่าสุด"],["mt","เรียง: แก้ไข/สร้างล่าสุด"],["opened","เรียง: เปิดใช้ล่าสุด"],["old","เรียง: เก่าสุดก่อน"],["title","เรียง: ชื่อ ก–ฮ"]],R.noteSort||"")}</select>
 <div class="seg" id="nt-mode"><button data-ntm="card" aria-pressed="${!rows}">การ์ด</button><button data-ntm="list" aria-pressed="${rows}">รายการ</button></div>
 <button class="btn ${vault?"":"ghost"} sm" id="nt-vault" aria-pressed="${vault}" title="โน้ตที่เก็บเข้าคลัง (ไม่ได้ลบ — กลับมาใช้ได้เสมอ)">🗄 คลัง <b>${nVault}</b></button></div>
 ${vault?ntVaultBar(nVault):""}
@@ -4395,17 +4406,22 @@ z.ondrop=async e=>{ e.preventDefault(); z.classList.remove("over"); const id=e.d
 (function(){ if(!el("fldlg"))return; el("fl-close").onclick=()=>el("fldlg").close(); el("fl-new").onclick=async()=>{ el("fldlg").close(); await fldNew(false); fldManage(); el("fldlg").showModal(); }; })();
 // ===== คลังโน้ต: เก็บเข้าคลัง (ไม่ลบ) · เก็บอัตโนมัติเมื่อไม่ได้เปิดเกิน N วัน · เรียงลำดับ · โหมดรายการ =====
 // field ในโน้ต: arch:true = เก็บเข้าคลังเอง · opened:"YYYY-MM-DD" = วันที่เปิดใช้ล่าสุด (อ่าน/แก้) · ink ใช้ updated ด้วย
-// ตั้งค่าอัตโนมัติ: meta/notearch {days} (ค่าเริ่มต้น 20, 0 = ปิด) · โน้ตที่ปักหมุดไม่ถูกเก็บอัตโนมัติ
+// ตั้งค่าอัตโนมัติ: meta/notearch {days} (ค่าเริ่มต้น 60 ตั้งแต่ v14.14.88, 0 = ปิด) · โน้ตที่ปักหมุดไม่ถูกเก็บอัตโนมัติ
 let ntMig=false;
 const ntToday=()=>isoOf(new Date());
 const ntLast=n=>{ const a=(n.opened||"").slice(0,10), b=(n.updated||"").slice(0,10); return a>b?a:b; };
 const ntIdle=n=>{ const l=ntLast(n); if(!l)return 0; return Math.round((new Date(ntToday()+"T00:00:00")-new Date(l+"T00:00:00"))/864e5); };
 function ntArch(n){ if(!n)return false; if(n.arch===true)return true; return NT_DAYS>0&&!n.pin&&ntIdle(n)>NT_DAYS; }
-function ntSorter(k){ const dt=n=>n.date||"", lu=n=>ntLast(n)||dt(n);
+// เวลาแก้ไข/สร้างล่าสุด: mt (ใหม่) → updated (สมุด) → ประวัติแก้ไข → วันที่บันทึก
+const ntMTs=n=>n.mt||n.updated||(n.hist&&n.hist[0]&&n.hist[0].at)||n.ct||(n.date?n.date+"T00:00:00":"")||"";
+const ntMT=n=>{ const t=ntMTs(n); const v=t?Date.parse(t):NaN; return isNaN(v)?0:v; };   // ตัวเลข ms (เทียบเขตเวลาถูกต้อง)
+const ntWhen=n=>{ const t=ntMTs(n); if(!t)return esc(n.date||""); const d=new Date(t); if(isNaN(d))return esc(n.date||""); const tm=/T00:00:00/.test(t)&&!n.mt&&!n.updated?"":" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); return (n.mt||n.updated?"แก้ไข ":"")+d.getDate()+" "+MTH[d.getMonth()]+" "+String((d.getFullYear()+543)%100)+tm; };
+function ntSorter(k){ const dt=n=>n.date||"", lu=n=>ntLast(n)||dt(n), mt=n=>ntMT(n);
+ if(k==="mt")return (a,b)=>(mt(b)<mt(a)?-1:mt(b)>mt(a)?1:0);
  if(k==="opened")return (a,b)=>(lu(b)<lu(a)?-1:lu(b)>lu(a)?1:0);
  if(k==="old")return (a,b)=>(dt(a)<dt(b)?-1:dt(a)>dt(b)?1:0);
  if(k==="title")return (a,b)=>String(a.title||"").localeCompare(String(b.title||""),"th");
- return (a,b)=>(b.pin?1:0)-(a.pin?1:0)||((b.date||"")<(a.date||"")?-1:1); }
+ return (a,b)=>(b.pin?1:0)-(a.pin?1:0)||(mt(b)<mt(a)?-1:mt(b)>mt(a)?1:0); }
 const ntMode=()=>{ try{ return localStorage.getItem("sw-nmode")==="list"?"list":"card"; }catch(e){ return "card"; } };
 const ICON_ARCH='<rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/>';
 const ICON_UNARCH='<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>';
@@ -4416,11 +4432,12 @@ function ntRowHtml(n,vault){ const idle=ntIdle(n);
  return `<div class="notecard ntrow" data-nt="${n._id}" style="border-left:5px solid ${n.color||"var(--accent-2)"}">
 <span class="tag${n.kind==="ไอเดีย"||n.kind===INKKIND?" sky":""}">${esc(n.kind||"โน้ต")}</span>
 <span class="nt1">${n.pin?"📌 ":""}${esc(n.title||"(ไม่มีหัวข้อ)")}${n.tag?` <small style="color:var(--ink-3);font-weight:400">#${esc(n.tag)}</small>`:""}</span>
-${noteFolderTag(n)}<span class="ntd">${vault&&idle>0?"ไม่ได้เปิด "+idle+" วัน · ":""}${esc(n.date||"")}</span>
+${noteFolderTag(n)}<span class="ntd">${vault&&idle>0?"ไม่ได้เปิด "+idle+" วัน · ":""}${ntWhen(n)}</span>
 <span class="ntacts"><button class="ntedit" data-ntmv="${n._id}" title="ย้ายไปโฟลเดอร์" aria-label="ย้ายไปโฟลเดอร์">${svg('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',14)}</button>
 ${ntArchBtn(n,vault)}${n.kind===INKKIND?"":`<button class="ntedit" data-ntedit="${n._id}" title="แก้ไข" aria-label="แก้ไข">${svg('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',14)}</button>`}<button class="ntedit ntdel" data-ntdel="${n._id}" title="ลบ" aria-label="ลบ">${svg('<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/>',14)}</button></span></div>`; }
 function ntVaultBar(n){ const auto=notes.filter(x=>x.arch!==true&&ntArch(x)).length;
- return `<div class="ntvb"><div><b>🗄 คลังโน้ต ${n} รายการ</b><div class="ph-hint">ไม่ได้ลบ — เปิดอ่านได้ ค้นหาได้ · กดปุ่มลูกศรย้อน ↩ เพื่อนำกลับมาใช้ · แก้ไขแล้วบันทึก = กลับเข้ารายการหลักเอง${auto?` · เข้าคลังอัตโนมัติ ${auto} รายการ`:""}</div></div>
+ const cf=R.noteFolder||"", fo=cf&&cf!=="__none"&&cf!=="__pin"&&folderOf(cf), lab=fo?"คลังของโฟลเดอร์ “"+esc(fo.name)+"”":cf==="__none"?"คลัง · ยังไม่จัดโฟลเดอร์":"คลังโน้ต (ทุกโฟลเดอร์)", shown=fo||cf==="__none"?fbArchN(cf):n;
+ return `<div class="ntvb"><div><b>🏯 ${lab} ${shown} รายการ</b><div class="ph-hint">ระบบไม่ลบเองเด็ดขาด — ยังอยู่ในโฟลเดอร์เดิม · เปิดอ่านได้ ค้นหาได้ · กดปุ่มลูกศรย้อน ↩ เพื่อนำกลับมาใช้ · แก้ไขแล้วบันทึก = กลับเข้ารายการหลักเอง${auto?` · เข้าคลังอัตโนมัติ ${auto} รายการ`:""}</div></div>
 <label class="ntva">เก็บเข้าคลังอัตโนมัติเมื่อไม่ได้เปิดเกิน <select id="nt-days">${[[0,"ปิดระบบอัตโนมัติ"],[10,"10 วัน"],[20,"20 วัน"],[30,"30 วัน"],[60,"60 วัน"],[90,"90 วัน"]].map(([v,l])=>`<option value="${v}"${NT_DAYS===v?" selected":""}>${l}</option>`).join("")}</select></label></div>`; }
 async function ntSet(id,patch){ try{ await DB.collection("note").doc(id).set(patch,{merge:true}); return true; }catch(e){ const x=explainErr(e); tell("<b>"+esc(x.title)+"</b>"); return false; } }
 async function ntToggleArch(id,restore){ const n=notes.find(v=>v._id===id); if(!n)return;
@@ -4440,7 +4457,7 @@ function ntWire(){ if(view!=="note")return; ntMigrate();
  const v=el("nt-vault"); if(v)v.onclick=()=>{ R.noteArch=!R.noteArch; render(); };
  const so=el("nt-sort"); if(so)so.onchange=e=>{ R.noteSort=e.target.value; render(); };
  document.querySelectorAll("[data-ntm]").forEach(b=>b.onclick=()=>{ try{ localStorage.setItem("sw-nmode",b.dataset.ntm); }catch(e){} render(); });
- const d=el("nt-days"); if(d)d.onchange=async e=>{ const v=+e.target.value; NT_DAYS=v; try{ await DB.doc("meta/notearch").set({days:v}); }catch(x){ const y=explainErr(x); tell("<b>"+esc(y.title)+"</b>"); } render(); setFoot(v?"ตั้งเก็บเข้าคลังอัตโนมัติเมื่อไม่เปิดเกิน "+v+" วัน":"ปิดการเก็บเข้าคลังอัตโนมัติแล้ว"); }; }
+ const d=el("nt-days"); if(d)d.onchange=async e=>{ const v=+e.target.value; NT_DAYS=v; try{ await DB.doc("meta/notearch").set({days:v,mtg:NT_KEEPMTG}); }catch(x){ const y=explainErr(x); tell("<b>"+esc(y.title)+"</b>"); } render(); setFoot(v?"ตั้งเก็บเข้าคลังอัตโนมัติเมื่อไม่เปิดเกิน "+v+" วัน":"ปิดการเก็บเข้าคลังอัตโนมัติแล้ว"); }; }
 // ===== หัวปากกาหลายแบบ + รูปทรงมาตรฐาน (ใช้ร่วมกับ 05b-ink.js) =====
 // ลายเส้น: {t:"p",c,w,v,p:[x,y,แรงกด,…], b:"หัวปากกา", a:ความทึบ 0-1}  ·  รูปทรง: {t:"s",sh,c,w,a,f:0|1|2,d:0|1,p:[x1,y1,0,x2,y2,0]}
 // ข้อมูลเก่า (ไม่มี b) = ปากกาปกติ เปิดได้เหมือนเดิม
@@ -5126,7 +5143,10 @@ document.addEventListener("fullscreenchange",()=>{ if(!document.fullscreenElemen
   if(b.dataset.plc){ ink.color.laser=b.dataset.plc; inkSetSave(); inkPresBar(); return; }
  });
  dlg.addEventListener("input",e=>{ if(e.target.id==="ink-sq")inkSearchRun(); });
- dlg.addEventListener("change",async e=>{ const t=e.target; if(t.dataset&&t.dataset.ipaperc){ const d={paper:t.value}; Object.assign(ink.note,d); try{ await DB.collection("note").doc(ink.note._id).set(d,{merge:true}); }catch(er){} inkRedraw(); } });
+ // v14.14.92: สีกระดาษเลือกเอง — iPad: เมนูปิดก่อนตัวเลือกสีส่ง change → ผูกกับช่องสีโดยตรง + ใช้ input (เปลี่ยนสดขณะเลือก) · บันทึกหน่วงเล็กน้อย
+ let ppT=0; const ppApply=(v,save)=>{ if(!ink.note||!/^#[0-9a-f]{6}$/i.test(v||""))return; ink.note.paper=v; const lv=notes.find(n=>n._id===ink.note._id); if(lv)lv.paper=v; inkRedraw(); clearTimeout(ppT); const id=ink.note._id; ppT=setTimeout(async()=>{ try{ await DB.collection("note").doc(id).set({paper:v},{merge:true}); }catch(er){} },save?0:500); };
+ const ppBind=root=>{ (root||document).querySelectorAll("input[data-ipaperc]").forEach(inp=>{ if(inp._pp)return; inp._pp=1; inp.addEventListener("input",()=>ppApply(inp.value,false)); inp.addEventListener("change",()=>ppApply(inp.value,true)); }); };
+ { const pop=el("ink-pop"); if(pop)new MutationObserver(()=>ppBind(pop)).observe(pop,{childList:true,subtree:true}); ppBind(dlg); new MutationObserver(()=>ppBind(dlg.querySelector("#ink-side"))).observe(dlg.querySelector("#ink-side")||dlg,{childList:true,subtree:true}); }
  document.addEventListener("keydown",e=>{ if(!ink.note||!el("inkdlg").open||!ink.pres)return; const k=e.key;
   if(k==="ArrowRight"||k==="PageDown"||k===" "||k==="ArrowDown"){ e.preventDefault(); if(!ink.board){ inkGo(ink.cur+1); inkPresBar(); } }
   else if(k==="ArrowLeft"||k==="PageUp"||k==="ArrowUp"){ e.preventDefault(); if(!ink.board){ inkGo(ink.cur-1); inkPresBar(); } } });
@@ -10101,6 +10121,7 @@ function wqPaint(){ let b=el("offb"); if(!b){ b=document.createElement("div"); b
 // เขียนข้อมูลผ่าน up()/del() เดิม + คิวออฟไลน์
 async function up(coll,id,data){
  const prev=cache[coll].get(id);
+ ntStamp(coll,data,prev);   // v14.14.89: เวลาแก้ไขล่าสุดของบันทึก
  cache[coll].set(id,data); coll==="meta"?emitMeta(id):emit(coll);
  let error=null; try{ const r=await SB.from("rows").upsert({id,uid,kind:coll,data,updated_at:new Date().toISOString()}); error=r.error; }catch(e){ error=e; }
  if(error){
@@ -11152,9 +11173,15 @@ const NSEL={on:false,ids:new Set()};
 function nselBar(){ let b=el("nsel-bar"); if(!NSEL.on||view!=="note"){ if(b)b.remove(); return; }
  if(!b){ b=document.createElement("div"); b.id="nsel-bar"; b.className="nsel-bar"; document.body.appendChild(b); }
  const n=NSEL.ids.size;
- b.innerHTML=`<b>เลือก ${n} รายการ</b><button type="button" class="btn ghost sm" data-ns="all">เลือกทั้งหมดที่เห็น</button><button type="button" class="btn sm" data-ns="move"${n?"":" disabled"}>📁 ย้ายไปโฟลเดอร์…</button><button type="button" class="btn ghost sm" data-ns="pin"${n?"":" disabled"}>📌 ปักหมุด</button><button type="button" class="btn ghost sm" data-ns="unpin"${n?"":" disabled"}>เลิกปักหมุด</button><button type="button" class="btn ghost sm" data-ns="x">เสร็จ</button>`;
+ b.innerHTML=`<b>เลือก ${n} รายการ</b><button type="button" class="btn ghost sm" data-ns="all">เลือกทั้งหมดที่เห็น</button><button type="button" class="btn sm" data-ns="move"${n?"":" disabled"}>📁 ย้ายไปโฟลเดอร์…</button><button type="button" class="btn ghost sm" data-ns="pin"${n?"":" disabled"}>📌 ปักหมุด</button><button type="button" class="btn ghost sm" data-ns="unpin"${n?"":" disabled"}>เลิกปักหมุด</button><button type="button" class="btn ghost sm" data-ns="arch"${n?"":" disabled"}>🏯 เก็บเข้าคลัง</button><button type="button" class="btn ghost sm ns-del" data-ns="del"${n?"":" disabled"}>🗑 ลบ</button>${n?`<button type="button" class="btn ghost sm" data-ns="none">ล้างที่เลือก</button>`:""}<button type="button" class="btn ghost sm" data-ns="x">เสร็จ</button>`;
  b.onclick=async e=>{ const x=e.target.closest("[data-ns]"); if(!x)return; const k=x.dataset.ns, ids=[...NSEL.ids];
   if(k==="x"){ NSEL.on=false; NSEL.ids.clear(); render(); return; }
+  if(k==="none"){ NSEL.ids.clear(); nselPaint(); return; }
+  if(k==="arch"){ let ok=0; for(const id of ids){ if(await ntSet(id,{arch:true,pin:false}))ok++; } setFoot("เก็บเข้าคลังแล้ว "+ok+" รายการ (ไม่ได้ลบ · ยังอยู่ในโฟลเดอร์เดิม)"); NSEL.ids.clear(); nselPaint(); return; }
+  if(k==="del"){ const L=ids.map(id=>notes.find(x=>x._id===id)).filter(Boolean); if(!L.length)return;
+   const ok=await ask(`<b>ลบ ${L.length} รายการที่เลือกใช่ไหมคะ?</b><div style="font-size:13px;margin-top:8px;line-height:1.7;color:var(--ink-3)">${L.slice(0,6).map(n=>"• "+esc(n.title||"ไม่มีหัวข้อ")).join("<br>")}${L.length>6?"<br>… และอีก "+(L.length-6)+" รายการ":""}<br><br>ย้ายไปถังขยะ — กู้คืนได้ภายใน 30 วัน ที่ ตั้งค่า › ถังขยะ</div>`,"ลบ "+L.length+" รายการ");
+   if(!ok)return; let done=0; for(const n of L){ try{ await softDel("note",n); done++; }catch(er){ const x=explainErr(er); tell("<b>"+esc(x.title)+"</b>"); break; } }
+   setFoot("ลบแล้ว "+done+" รายการ — กู้คืนได้ที่ ตั้งค่า › ถังขยะ"); NSEL.ids.clear(); nselPaint(); return; }
   if(k==="all"){ document.querySelectorAll("#view .notecard[data-nt]").forEach(c=>NSEL.ids.add(c.dataset.nt)); nselPaint(); return; }
   if(k==="move"){ const v=await pickFolder(""); if(v===null)return; await noteMoveTo(ids,v); setFoot("ย้าย "+ids.length+" บันทึกไป"+(v?"โฟลเดอร์ “"+folderName(v)+"”":"ยังไม่จัดโฟลเดอร์")+" แล้ว"); NSEL.ids.clear(); nselPaint(); return; }
   if(k==="pin"||k==="unpin"){ for(const id of ids){ try{ await DB.collection("note").doc(id).set({pin:k==="pin"},{merge:true}); }catch(er){} } setFoot((k==="pin"?"ปักหมุด ":"เลิกปักหมุด ")+ids.length+" บันทึกแล้ว"); NSEL.ids.clear(); nselPaint(); } }; }
@@ -11282,28 +11309,33 @@ const FBO_K="sw-fldopen";
 const fbOpen=()=>{ try{ return localStorage.getItem(FBO_K)==="1"; }catch(e){ return false; } };
 // v14.14.81: ตัวเลขบนชิป = จำนวนการ์ดที่จะเห็นจริง (ใช้ตัวกรองเดียวกับรายการ: คลัง/ประเภท/คำค้น/รวมโฟลเดอร์ย่อย)
 const fbPool=arch=>{ const fk=R.noteKind||"", q=(R.noteQ||"").toLowerCase(); return notes.filter(n=>ntArch(n)===!!arch&&(!fk||n.kind===fk)&&(!q||((n.title||"")+" "+ntPlain(n)+" "+(n.tag||"")).toLowerCase().includes(q))); };
+// v14.14.87: จำนวนที่อยู่ในคลังของแต่ละโฟลเดอร์ (บันทึกในคลังยังอยู่ในโฟลเดอร์เดิม ไม่ได้ลบ)
+const fbArchN=key=>{ const P=fbPool(true); if(key==="")return P.length; if(key==="__none")return P.filter(n=>!n.folder||!folderOf(n.folder)).length; const ids=new Set(fldDesc(key)); return P.filter(n=>ids.has(n.folder)).length; };
+fbArchN.act=key=>{ const P=fbPool(false), ids=new Set(fldDesc(key)); return P.filter(n=>ids.has(n.folder)).length; };
 function fbCount(key,pool){ const P=pool||fbPool(R.noteArch); if(key==="__none")return P.filter(n=>!n.folder||!folderOf(n.folder)).length; const ids=new Set(R.noteSub===false&&key===R.noteFolder?[key]:fldDesc(key)); return P.filter(n=>ids.has(n.folder)).length; }
 noteFolderBar=function(){
  const cur=R.noteFolder||"", arch=!!R.noteArch, inF=!!(cur&&cur!=="__none"&&cur!=="__pin"&&folderOf(cur)), open=fbOpen();
  const act=fbPool(false), nArch=fbPool(true).length;
- const chip=(key,label,n,col,on,extra)=>`<button type="button" class="fchip${on?" on":""}${extra?" "+extra:""}" data-fld="${esc(key)}"${key&&key!=="__none"&&key!=="__pin"?` data-fdrop="${esc(key)}"`:key==="__none"?` data-fdrop=""`:""}>${col?`<i style="background:${col}"></i>`:""}<span>${label}</span><b>${n}</b></button>`;
+ const chip=(key,label,n,col,on,extra)=>{ const m=(!arch&&key!=="__pin")?fbArchN(key):0; return `<button type="button" class="fchip${on?" on":""}${extra?" "+extra:""}" data-fld="${esc(key)}"${key&&key!=="__none"&&key!=="__pin"?` data-fdrop="${esc(key)}"`:key==="__none"?` data-fdrop=""`:""}${m?` title="ใช้งาน ${n} · ในคลัง ${m} (ยังอยู่ในโฟลเดอร์นี้ ไม่ได้ลบ)"`:""}>${col?`<i style="background:${col}"></i>`:""}<span>${label}</span><b>${n}</b>${m?`<em class="fca">🏯${m}</em>`:""}</button>`; };
  const top=`<div class="fbar fbar-main" id="fbar">`+
   chip("__pin","📌 ปักหมุด",act.filter(n=>n.pin).length,"",!arch&&cur==="__pin","fchip-pin")+
   chip("","📁 ทั้งหมด",act.length,"",!arch&&cur==="")+
   chip("__none","📫 ยังไม่จัดโฟลเดอร์",act.filter(n=>!n.folder||!folderOf(n.folder)).length,"",!arch&&cur==="__none")+
   `<button type="button" class="fchip fchip-tg${open?" on":""}" id="fld-tg" aria-expanded="${open}"><span>⭕ ${open?"ซ่อนโฟลเดอร์ทั้งหมด":"แสดงโฟลเดอร์"}</span><b>${noteFolders.length}</b></button>`+
-  `<button type="button" class="fchip fchip-arch${arch?" on":""}" id="fld-arch" title="บันทึกที่เก็บเข้าคลัง"><span>🏯 คลัง</span><b>${nArch}</b></button></div>`;
+  `<button type="button" class="fchip fchip-arch${arch?" on":""}" id="fld-arch" title="บันทึกที่เก็บเข้าคลัง (ไม่ได้ลบ)"><span>🏯 คลัง${inF||cur==="__none"?" · "+esc(cur==="__none"?"ยังไม่จัด":folderOf(cur).name):""}</span><b>${inF||cur==="__none"?fbArchN(cur):nArch}</b></button></div>`;
  let rows="";
- if(inF&&!arch){ const path=fldPath(cur), kids=fldKids(cur), sub=R.noteSub!==false;
+ if(inF){ const path=fldPath(cur), kids=fldKids(cur), sub=R.noteSub!==false;
   rows+=`<div class="fbar fbar-path" id="fbar1"><span class="fsep">📂</span>${path.map((f,i)=>(i?`<span class="fsep">›</span>`:"")+chip(f.id,esc(f.name),fbCount(f.id),f.color,i===path.length-1)).join("")}</div>`+
-   `<div class="fbar" id="fbar2">${kids.map(f=>chip(f.id,esc(f.name),fbCount(f.id),f.color,false)).join("")}${fldDepth(cur)<FLD_MAXD-1?`<button type="button" class="fchip add" id="fld-addsub">＋ โฟลเดอร์ย่อย</button>`:""}${kids.length?`<button type="button" class="fchip add" id="fld-sub" aria-pressed="${sub}">${sub?"✓ ":""}รวมบันทึกในโฟลเดอร์ย่อย</button>`:""}</div>`; }
- if(open)rows+=`<div class="fbar fbar-flds" id="fbar3">${fldKids("").map(f=>chip(f.id,esc(f.name),fbCount(f.id),f.color,!arch&&(cur===f.id||(inF&&fldPath(cur)[0]&&fldPath(cur)[0].id===f.id)))).join("")}
+   `<div class="fbar" id="fbar2"><button type="button" class="fchip fchip-fa${arch?" on":""}" id="fld-farch">${arch?`↩ รายการใช้งาน <b>${fbArchN.act(cur)}</b>`:`🏯 คลังของโฟลเดอร์นี้ <b>${fbArchN(cur)}</b>`}</button>${kids.map(f=>chip(f.id,esc(f.name),fbCount(f.id),f.color,false)).join("")}${fldDepth(cur)<FLD_MAXD-1?`<button type="button" class="fchip add" id="fld-addsub">＋ โฟลเดอร์ย่อย</button>`:""}${kids.length?`<button type="button" class="fchip add" id="fld-sub" aria-pressed="${sub}">${sub?"✓ ":""}รวมบันทึกในโฟลเดอร์ย่อย</button>`:""}</div>`; }
+ if(open)rows+=`<div class="fbar fbar-flds" id="fbar3">${fldKids("").map(f=>chip(f.id,esc(f.name),fbCount(f.id),f.color,(cur===f.id||(inF&&fldPath(cur)[0]&&fldPath(cur)[0].id===f.id)))).join("")}
 <button type="button" class="fchip add" id="fld-add">＋ โฟลเดอร์</button>${noteFolders.length?`<button type="button" class="fchip add" id="fld-mng">จัดการ</button>`:""}<button type="button" class="fchip add${NSEL.on?" on":""}" id="nsel-tg">${NSEL.on?"✓ กำลังเลือก":"☑ เลือกหลายรายการ"}</button></div>`;
  return top+rows; };
 document.addEventListener("click",e=>{ if(!e.target.closest)return;
- if(e.target.closest("#fbar [data-fld],#fbar1 [data-fld],#fbar2 [data-fld],#fbar3 [data-fld]")){ R.noteArch=false; return; }
+ if(e.target.closest("#fbar [data-fld]")){ R.noteArch=false; return; }
+ if(e.target.closest("#fbar1 [data-fld],#fbar2 [data-fld],#fbar3 [data-fld]"))return;   // เปลี่ยนโฟลเดอร์ โดยคงโหมด (ใช้งาน/คลัง) เดิม
+ const fa=e.target.closest("#fld-farch"); if(fa){ e.preventDefault(); R.noteArch=!R.noteArch; R.notePinAuto=false; render(); return; }
  const t=e.target.closest("#fld-tg"); if(t){ e.preventDefault(); try{ localStorage.setItem(FBO_K,fbOpen()?"0":"1"); }catch(er){} if(!fbOpen()&&NSEL.on){ NSEL.on=false; NSEL.ids.clear(); } render(); return; }
- const a=e.target.closest("#fld-arch"); if(a){ e.preventDefault(); R.noteArch=!R.noteArch; if(R.noteArch){ R.noteFolder=""; R.notePinAuto=false; } render(); } },true);
+ const a=e.target.closest("#fld-arch"); if(a){ e.preventDefault(); R.noteArch=!R.noteArch; if(R.noteArch){ if(R.noteFolder==="__pin")R.noteFolder=""; R.notePinAuto=false; } render(); } },true);
 // ---------- ปุ่มลบบนการ์ดบันทึก (ยืนยันก่อน · ย้ายไปถังขยะ กู้คืนได้ 30 วัน) ----------
 document.addEventListener("click",async e=>{ const b=e.target.closest&&e.target.closest("[data-ntdel]"); if(!b)return; e.preventDefault(); e.stopPropagation();
  const n=notes.find(x=>x._id===b.dataset.ntdel); if(!n)return;
@@ -11316,7 +11348,7 @@ document.addEventListener("click",async e=>{ const b=e.target.closest&&e.target.
   const bB=grab("addBoard"), bI=grab("addInk"), bN=grab("addNote"), bP=grab("addPdf"); if(!bB||!bI||!bN)return h;
   const bA=`<button class="btn ghost" id="goArt" title="ระบายสี · สอนวาดภาพ · วาดอิสระ — แยกจากบันทึกงาน">${svg(ICON.art||'<circle cx="12" cy="12" r="9"/>',18)}<span>วาดภาพ →</span></button>`;
   [bB,bI,bN,bP].forEach(b=>{ if(b)h=h.replace(b,""); });
-  h=h.replace('<span style="display:flex;gap:8px;flex-wrap:wrap">','<span class="nt-addbar" style="display:flex;gap:8px;flex-wrap:wrap">'+bB+bI+bN+bP+bA);
+  h=h.replace('<span style="display:flex;gap:8px;flex-wrap:wrap">','<span class="nt-addbar" style="display:flex;gap:8px;flex-wrap:wrap">'+bB+bI+bN+bP);   // v14.14.88: ตัดปุ่ม “วาดภาพ →” (ซ้ำกับแท็บวาดภาพ)
  }catch(e){ console.error(e); } return h; }; }
 { const _w=wire; wire=function(){ _w.apply(this,arguments); if(view!=="note")return; const a=el("goArt"); if(a)a.onclick=()=>{ view="art"; renderNav(); render(); scrollTo(0,0); }; }; }
 // ===== 🎨 วาดภาพ: หน้าแยกสำหรับระบายสี · สอนวาดภาพ · วาดอิสระ (v14.14.85) =====
@@ -11362,6 +11394,85 @@ async function artSet(id,v){ const n=notes.find(x=>x._id===id); if(!n)return; n.
 // เลือกหลายรายการในหน้าบันทึก → ย้ายไปวาดภาพ
 { const _b=nselBar; nselBar=function(){ const r=_b.apply(this,arguments); try{ const bar=el("nsel-bar"); if(!bar||bar.querySelector('[data-ns="art"]'))return r; const x=bar.querySelector('[data-ns="x"]'); const b=document.createElement("button"); b.type="button"; b.className="btn ghost sm"; b.dataset.ns="art"; b.textContent="🎨 ย้ายไปวาดภาพ"; if(!NSEL.ids.size)b.disabled=true; bar.insertBefore(b,x);
   b.onclick=async e=>{ e.stopPropagation(); const ids=[...NSEL.ids].filter(id=>{ const n=notes.find(x=>x._id===id); return n&&n.kind===INKKIND; }); if(!ids.length){ tell("ย้ายได้เฉพาะ “สมุดเขียนมือ / กระดาน” ค่ะ"); return; } for(const id of ids){ const n=notes.find(x=>x._id===id); if(n)n.art=1; try{ await DB.collection("note").doc(id).set({art:1,folder:""},{merge:true}); }catch(er){} } setFoot("ย้าย "+ids.length+" สมุดไปหน้าวาดภาพแล้ว"); NSEL.ids.clear(); render(); }; }catch(e){} return r; }; }
+// ===== v14.14.88: ปรับใช้งานง่ายจากการทดสอบแบบผู้ใช้ =====
+// (1) มือถือ: ปุ่มลอยไม่บังเนื้อหา — ซ่อนปุ่ม AI ลอย (ยังเปิดได้จากเมนู ✨) · ปุ่ม ＋ หลบเมื่อเลื่อนลง โผล่เมื่อเลื่อนขึ้น/หยุด
+// (3) คลังอัตโนมัติ: ค่าเริ่มต้น 60 วัน · บันทึกการประชุมไม่เข้าคลังเอง (ปิดได้) · แจ้งล่วงหน้า 3 วัน + ปุ่ม “เก็บไว้ใช้ต่อทั้งหมด”
+// ---------- (1) ปุ่ม ＋ หลบตอนเลื่อน ----------
+(function(){ let y0=scrollY, tm=0; const set=h=>document.body.classList.toggle("fab-away",h);
+ addEventListener("scroll",()=>{ const y=scrollY, dy=y-y0; if(Math.abs(dy)<6)return; if(innerWidth<=820&&dy>0&&y>120)set(true); else if(dy<0)set(false); y0=y; clearTimeout(tm); tm=setTimeout(()=>set(false),1400); },{passive:true}); })();
+// ---------- (3) คลังอัตโนมัติ ----------
+let NT_KEEPMTG=true;
+sub("meta/notearch",d=>{ if(d&&typeof d.mtg==="boolean")NT_KEEPMTG=d.mtg; });
+const ntAutoOk=n=>!(NT_KEEPMTG&&n.kind==="บันทึกการประชุม");
+{ const _a=ntArch; ntArch=function(n){ if(!n)return false; if(n.arch===true)return true; if(!ntAutoOk(n))return false; return _a.apply(this,arguments); }; }
+// ใกล้เข้าคลัง: เหลือ ≤3 วัน
+const ntSoon=()=>NT_DAYS>0?notes.filter(n=>n.arch!==true&&!n.pin&&ntAutoOk(n)&&!ntArch(n)&&ntLast(n)&&ntIdle(n)>NT_DAYS-3):[];
+async function ntKeepAll(L){ for(const n of L){ await ntSet(n._id,{opened:ntToday()}); await new Promise(r=>setTimeout(r,80)); } setFoot("เก็บไว้ใช้ต่อแล้ว "+L.length+" รายการ — นับวันใหม่จากวันนี้"); }
+{ const _n=noteView; noteView=function(){ let h=_n.apply(this,arguments); try{ if(R.noteArch||LOADING)return h; const L=ntSoon(); if(!L.length)return h;
+  const rows=L.sort((a,b)=>ntIdle(b)-ntIdle(a)).map(n=>Object.assign(dlNt(n),{t2:(n.kind||"โน้ต")+" · อีก "+Math.max(0,NT_DAYS-ntIdle(n)+1)+" วันเข้าคลัง"}));
+  const bar=`<div class="ntsoon" role="status">⏳ <b>${L.length} รายการ</b> จะเข้าคลังอัตโนมัติภายใน 3 วัน (ไม่ได้เปิดเกือบ ${NT_DAYS} วัน) — ไม่ได้ลบ ยังอยู่ในโฟลเดอร์เดิม<span style="flex:1"></span><button type="button" class="btn ghost" ${regList("ntSoon","ใกล้เข้าคลังอัตโนมัติ (ภายใน 3 วัน)",rows)}>ดูรายการ</button><button type="button" class="btn" id="nt-keepall">เก็บไว้ใช้ต่อทั้งหมด</button></div>`;
+  const i=h.indexOf('<div class="fbar fbar-main"'); h=i>=0?h.slice(0,i)+bar+h.slice(i):h; }catch(e){ console.error(e); } return h; }; }
+{ const _v=ntVaultBar; ntVaultBar=function(){ let h=_v.apply(this,arguments); try{ h=h.replace(/<\/div>\s*$/,`<label class="ntva chk"><input type="checkbox" id="nt-keepmtg"${NT_KEEPMTG?" checked":""}> บันทึกการประชุมไม่เข้าคลังเอง (เก็บเองได้)</label></div>`); }catch(e){} return h; }; }
+{ const _w=wire; wire=function(){ _w.apply(this,arguments); if(view!=="note")return;
+  const k=el("nt-keepall"); if(k)k.onclick=async()=>{ k.disabled=true; await ntKeepAll(ntSoon()); };
+  const m=el("nt-keepmtg"); if(m)m.onchange=async()=>{ NT_KEEPMTG=m.checked; try{ await DB.doc("meta/notearch").set({days:NT_DAYS,mtg:NT_KEEPMTG}); }catch(x){ const y=explainErr(x); tell("<b>"+esc(y.title)+"</b>"); } render(); setFoot(NT_KEEPMTG?"บันทึกการประชุมจะไม่เข้าคลังเอง":"บันทึกการประชุมเข้าคลังอัตโนมัติได้เหมือนบันทึกอื่น"); }; }; }
+// ===== สมุด/กระดาน: ล็อกส่วนหัวไม่ให้เลื่อน — เลื่อนได้เฉพาะพื้นที่เขียน (v14.14.89) =====
+// จากวิดีโอ iPad: ปัดนิ้วบนแถบเครื่องมือ → ทั้งหน้าต่างเลื่อนขึ้น/ซ้าย-ขวา (หัวหาย ด้านล่างว่าง)
+// วิดีโอที่ 2: แตะชื่อสมุดเพื่อแก้ → แถบคีย์บอร์ดขึ้น → ภาพบนกระดานกระโดดลง/ขึ้นเอง
+// แก้: ความสูงหน้าต่างสมุดคงที่ระหว่างพิมพ์ (ไม่ยุบตามคีย์บอร์ด) + จำมุมมองกระดานตอนแตะชื่อ แล้วคืนให้ตรงเดิมเมื่อพิมพ์เสร็จ
+// แก้: ล็อกการเลื่อนของหน้าเว็บด้านหลัง + หน้าต่างสมุด · ปัดบนส่วนที่ไม่ได้เลื่อนได้จริง = ไม่ทำอะไร · ถ้าเลื่อนไปแล้วดึงกลับ 0 ทันที
+(function(){ const d=el("inkdlg"); if(!d)return; let sy=0;
+ const on=()=>document.body.classList.contains("ink-on")&&d.open;
+ const lock=()=>{ sy=scrollY||0; document.documentElement.classList.add("ink-lock"); document.body.style.top=(-sy)+"px"; };
+ const unlock=()=>{ if(!document.documentElement.classList.contains("ink-lock"))return; document.documentElement.classList.remove("ink-lock"); document.body.style.top=""; try{ scrollTo(0,sy); }catch(e){} };
+ let lockOn=false; new MutationObserver(()=>{ const o=document.body.classList.contains("ink-on"); if(o===lockOn)return; lockOn=o; if(o)lock(); else unlock(); }).observe(document.body,{attributes:true,attributeFilter:["class"]});
+ d.addEventListener("close",unlock);
+ // หน้าต่างสมุดต้องอยู่ที่ 0,0 เสมอ (กันเลื่อนจากโฟกัส/ปัดนิ้ว)
+ const snap=()=>{ if(d.scrollTop||d.scrollLeft){ d.scrollTop=0; d.scrollLeft=0; } }; d.addEventListener("scroll",snap,{passive:true});
+ const top=d.querySelector(".ink-top"); if(top)top.addEventListener("scroll",()=>{ if(getComputedStyle(top).overflowX==="visible"&&top.scrollLeft)top.scrollLeft=0; },{passive:true});
+ // ปัดนิ้ว: อนุญาตเฉพาะในกล่องที่เลื่อนได้จริง (เมนู/รายการ/แผงข้าง) และพื้นที่เขียน (จัดการเอง)
+ const canScroll=(t,dx,dy)=>{ for(let n=t;n&&n!==d;n=n.parentElement){ if(n.id==="ink-stage")return true; if(n.tagName==="INPUT"||n.tagName==="TEXTAREA"||n.tagName==="SELECT"||n.isContentEditable)return true;
+   const cs=getComputedStyle(n); if(Math.abs(dy)>=Math.abs(dx)&&/(auto|scroll)/.test(cs.overflowY)&&n.scrollHeight>n.clientHeight+1)return true; if(Math.abs(dx)>Math.abs(dy)&&/(auto|scroll)/.test(cs.overflowX)&&n.scrollWidth>n.clientWidth+1)return true; } return false; };
+ let p0=null; d.addEventListener("touchstart",e=>{ const t=e.touches[0]; p0=t?[t.clientX,t.clientY]:null; },{passive:true,capture:true});
+ d.addEventListener("touchmove",e=>{ if(!on()||e.touches.length>1||!p0)return; const t=e.touches[0], dx=t.clientX-p0[0], dy=t.clientY-p0[1]; if(!canScroll(e.target,dx,dy)&&e.cancelable)e.preventDefault(); },{passive:false,capture:false});
+ addEventListener("scroll",()=>{ if(on()&&document.documentElement.classList.contains("ink-lock")&&scrollY)scrollTo(0,0); },{passive:true});
+ if(window.visualViewport)visualViewport.addEventListener("scroll",()=>{ if(on())snap(); });
+ // ---- ความสูงคงที่ (อัปเดตเฉพาะตอนเปิด/หมุนจอ/ปรับขนาดจริง ไม่ใช่ตอนคีย์บอร์ดขึ้น) ----
+ const typing=()=>{ const a=document.activeElement; return !!(a&&d.contains(a)&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA"||a.isContentEditable)); };
+ const setH=force=>{ if(!on())return; if(!force&&typing())return; const h=Math.round(window.innerHeight); if(h>200)d.style.height=h+"px"; };
+ let wasOn=false; new MutationObserver(()=>{ const o=document.body.classList.contains("ink-on"); if(o===wasOn)return; wasOn=o; if(o)requestAnimationFrame(()=>setH(true)); else d.style.height=""; }).observe(document.body,{attributes:true,attributeFilter:["class"]});
+ let rt=0; addEventListener("resize",()=>{ clearTimeout(rt); rt=setTimeout(()=>{ setH(false); if(on()&&typeof inkApply==="function")inkApply(); },120); });
+ addEventListener("orientationchange",()=>setTimeout(()=>{ setH(true); if(on())inkApply(); },350));
+ // ---- จำมุมมองกระดานระหว่างแก้ชื่อ ----
+ const tt=el("ink-title"); let keep=null, moved=false;
+ if(tt){ tt.addEventListener("focus",()=>{ if(!ink.note)return; keep={vx:ink.vx,vy:ink.vy,z:ink.z,tx:ink.tx,ty:ink.ty}; moved=false; });
+  tt.addEventListener("blur",()=>{ const k=keep; keep=null; if(!k||!ink.note)return; setTimeout(()=>{ if(moved||!ink.note||typing())return; setH(true); const ch=ink.board?(ink.vx!==k.vx||ink.vy!==k.vy||ink.z!==k.z):(ink.tx!==k.tx||ink.ty!==k.ty||ink.z!==k.z); if(ch){ Object.assign(ink,k); } try{ inkApply(); }catch(e){} },380); }); }
+ const st=el("ink-stage"); if(st)st.addEventListener("pointerdown",()=>{ if(keep)moved=true; },true);
+ // ระหว่างพิมพ์ชื่อ: ถ้ากระดานถูกเลื่อนเองโดยไม่ได้แตะพื้นที่เขียน → คืนตำแหน่งทันที
+ { const _a=inkApply; inkApply=function(){ if(keep&&!moved&&ink.note){ if(ink.board){ ink.vx=keep.vx; ink.vy=keep.vy; ink.z=keep.z; } else ink.z=keep.z; } return _a.apply(this,arguments); }; }
+})();
+// ===== ระบายสี/ฝึกวาด: แถบเครื่องมือระบายสีแบบเห็นชัด (v14.14.90) =====
+// ปัญหา: เปิดหน้าระบายสีแล้วหาถังสี/ปากกา/ไฮไลต์ไม่เจอ (ไอคอนเล็กปนกับเครื่องมือทำงาน 20 ตัว · มือถืออยู่นอกจอ ต้องเลื่อน · เลือกถังสีแล้วไม่มีแถบสี)
+// แก้: สมุดระบายสี/ฝึกวาด/ภาพของฉัน → แถบ “ระบายสี” ใต้หัว: ปุ่มใหญ่มีชื่อ 🪣 ถังสี · ✏️ ปากกา · 🖍 ไฮไลต์ · ยางลบ · ✋ เลื่อน + จานสี 24 สี
+//     เปิดหน้าระบายสี = เลือกถังสีให้เลย · ฝึกวาด = ปากกา · ถังสีในแถบเครื่องมือหลักมีแถบสีแล้ว
+const ART_PAL=["#e53935","#f4511e","#fb8c00","#ffb300","#fdd835","#fff176","#c0ca33","#7cb342","#43a047","#aed581","#00897b","#00acc1","#81d4fa","#1e88e5","#3949ab","#b39ddb","#8e24aa","#d81b60","#f06292","#f8bbd0","#a1887f","#795548","#9e9e9e","#212121"];
+const ART_TOOLS=[["fill","🪣","ถังสี"],["pen","✏️","ปากกา"],["hl","🖍","ไฮไลต์"],["eraser","🧽","ยางลบ"],["hand","✋","เลื่อน"]];
+const inkArtKind=n=>{ if(!n||n.kind!==INKKIND)return ""; const ks=Object.values(n.ptpl||{}).map(t=>t&&t.k||""); if(ks.some(k=>/^les/.test(k))||/^(ฝึกวาด|สมุดฝึกวาด)/.test(n.title||""))return "les"; if(ks.some(k=>/^(col|cn)\d/.test(k))||/^ระบายสี/.test(n.title||""))return "col"; return n.art===1?"free":""; };
+function inkArtBar(){ const d=el("inkdlg"); if(!d)return; let b=el("ink-artbar"); const kind=ink.note?inkArtKind(ink.note):"";
+ d.classList.toggle("art-mode",!!kind); if(!kind){ if(b)b.hidden=true; return; }
+ if(!b){ b=document.createElement("div"); b.id="ink-artbar"; b.className="ink-artbar"; const top=d.querySelector(".ink-top"); top.insertAdjacentElement("afterend",b);
+  b.addEventListener("click",e=>{ const c=e.target.closest("[data-icolor]"); if(c&&!["fill","pen","hl"].includes(ink.tool)){ ink.tool="fill"; ink.sel=null; } },true); }
+ b.hidden=false; const key=ink.tool==="hl"?"hl":"pen", cur=(ink.color[key]||"").toLowerCase(), pal=ink.tool==="hl"?INK_HL_ALL:ART_PAL;
+ b.innerHTML=`<span class="ab-tools">${ART_TOOLS.map(([k,i,l])=>`<button type="button" class="ab-t${ink.tool===k?" on":""}" data-itool="${k}" aria-pressed="${ink.tool===k}"><span>${i}</span>${l}</button>`).join("")}</span>`+
+  `<span class="ab-cols">${pal.map(c=>`<button type="button" class="ab-c${cur===c.toLowerCase()?" on":""}" data-icolor="${c}" style="background:${c}" aria-label="สี ${c}"></button>`).join("")}${cur&&!pal.some(c=>c.toLowerCase()===cur)?`<button type="button" class="ab-c on" data-icolor="${cur}" style="background:${cur}" aria-label="สีที่เลือก"></button>`:""}<button type="button" class="ab-c ab-more" data-icmore="1" title="เลือกสีเอง / สีเพิ่มเติม" aria-label="สีเพิ่มเติม">＋</button></span>`+
+  `<span class="ab-hint">${ink.tool==="fill"?"แตะในช่องว่างเพื่อเติมสี · แตะซ้ำเพื่อเปลี่ยนสี":ink.tool==="hand"?"ลากเพื่อเลื่อน · สองนิ้วเพื่อซูม":ink.tool==="eraser"?"ลากทับสีที่ต้องการลบ":"เลือกสีแล้วระบายได้เลย"}</span>`; }
+{ const _t=inkToolbar; inkToolbar=function(){ const r=_t.apply(this,arguments); try{
+  // ถังสีในแถบหลัก: แสดงแถบสีด้วย (เดิมว่าง)
+  const box=el("ink-colors"); if(box&&ink.tool==="fill"&&!box.innerHTML){ const cur=ink.color.pen; box.innerHTML=INK_PEN.map(c=>`<button type="button" class="ink-c${cur===c?" on":""}" data-icolor="${c}" style="background:${c}" aria-label="สี ${c}"></button>`).join("")+`<button type="button" class="ink-c ink-cmore" data-icmore="1" title="สีเพิ่มเติม" aria-label="สีเพิ่มเติม">＋</button>`; }
+  inkArtBar(); }catch(e){ console.error(e); } return r; }; }
+// เปิดสมุดระบายสี → ถังสี · ฝึกวาด → ปากกา
+{ const _o=inkOpen; inkOpen=function(n){ const k=inkArtKind(n); if(k==="col")ink.tool="fill"; else if(k==="les"&&!["pen","hl","eraser"].includes(ink.tool))ink.tool="pen"; else if(!k&&ink.tool==="fill")ink.tool="pen"; const r=_o.apply(this,arguments); try{ inkArtBar(); }catch(e){} return r; }; }
+el("inkdlg")&&el("inkdlg").addEventListener("close",()=>{ const b=el("ink-artbar"); if(b)b.hidden=true; el("inkdlg").classList.remove("art-mode"); });
 function gate(mode){
 gateMode=mode;
 const b=el("gatebody");
