@@ -33,7 +33,10 @@ async function inkFillAt(wx,wy){ if(inkFillBusy||!ink.note)return; inkFillBusy=t
   const bw=x1-x0+1, bh=y1-y0+1; let m=new Uint8Array(bw*bh); for(let y=0;y<bh;y++)for(let x=0;x<bw;x++)m[y*bw+x]=fill[(y+y0)*W+x+x0];
   for(let t=0;t<grow;t++){ const o=new Uint8Array(bw*bh); for(let y=0;y<bh;y++)for(let x=0;x<bw;x++){ const i=y*bw+x; if(m[i]||(x>0&&m[i-1])||(x<bw-1&&m[i+1])||(y>0&&m[i-bw])||(y<bh-1&&m[i+bw]))o[i]=1; } m=o; }
   const [cr,cg,cb]=inkHex(ink.color.pen), cv=document.createElement("canvas"); cv.width=bw; cv.height=bh; const cx=cv.getContext("2d"), id_=cx.createImageData(bw,bh);
-  for(let i=0,j=0;i<bw*bh;i++,j+=4)if(m[i]){ id_.data[j]=cr; id_.data[j+1]=cg; id_.data[j+2]=cb; id_.data[j+3]=255; }
+  const GS=typeof inkGradStops==="function"?inkGradStops():null;
+  if(GS){ const dir=(typeof inkGrad!=="undefined"&&inkGrad.dir)||"v", LUT=[]; for(let q=0;q<=255;q++)LUT.push(inkGradAt(GS,q/255)); const cxm=bw/2, cym=bh/2, rm=Math.hypot(cxm,cym)||1;   // v14.14.97: ถังสีไล่สี
+   for(let y=0,i=0;y<bh;y++)for(let x=0;x<bw;x++,i++){ if(!m[i])continue; const t=dir==="h"?x/Math.max(1,bw-1):dir==="d"?(x/Math.max(1,bw-1)+y/Math.max(1,bh-1))/2:dir==="r"?Math.hypot(x-cxm,y-cym)/rm:y/Math.max(1,bh-1); const c=LUT[Math.round(t*255)], j=i*4; id_.data[j]=c[0]; id_.data[j+1]=c[1]; id_.data[j+2]=c[2]; id_.data[j+3]=255; } }
+  else for(let i=0,j=0;i<bw*bh;i++,j+=4)if(m[i]){ id_.data[j]=cr; id_.data[j+1]=cg; id_.data[j+2]=cb; id_.data[j+3]=255; }
   cx.putImageData(id_,0,0); let src=cv.toDataURL("image/png");
   let sc=1; while(src.length>740000&&sc>.2){ sc*=.6; const c2=document.createElement("canvas"); c2.width=Math.max(1,Math.round(bw*sc)); c2.height=Math.max(1,Math.round(bh*sc)); const x2=c2.getContext("2d"); x2.imageSmoothingEnabled=false; x2.drawImage(cv,0,0,c2.width,c2.height); src=c2.toDataURL("image/png"); }
   const toW=(px,py)=>[px/ink.k-_o[0],py/ink.k-_o[1]];
