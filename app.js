@@ -44,7 +44,7 @@ document.addEventListener("focusout",()=>tipHide());
 document.addEventListener("touchstart",e=>{ _touchAt=Date.now(); const t=e.target.closest&&e.target.closest("[data-tip]"); if(t){ const p=e.touches[0]; if(_tipFor===t){tipHide();} else tipShow(t,p.clientX,p.clientY); } else tipHide(); },{passive:true});
 window.addEventListener("scroll",tipHide,{passive:true});
 document.addEventListener("keydown",e=>{ if(e.key==="Escape")tipHide(); });
-const APP_VERSION="14.14.92"; const APP_DATE="8 ธ.ค. 2026";
+const APP_VERSION="14.14.93"; const APP_DATE="8 ธ.ค. 2026";
 const MTH=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
 const MTHFULL=["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
 const DOW=["อา","จ","อ","พ","พฤ","ศ","ส"];
@@ -91,6 +91,7 @@ return null; };
 // v14.14.90: หน้าระบายสี/ฝึกวาด มีแถบ “ระบายสี” เห็นชัด (ถังสี · ปากกา · ไฮไลต์ · ยางลบ · เลื่อน + 24 สี) · เปิดหน้าระบายสีเลือกถังสีให้อัตโนมัติ · ถังสีในแถบหลักมีแถบสีแล้ว
 // v14.14.91: เลือกหลายรายการ → ลบ (ไปถังขยะ ยืนยันก่อน) · เก็บเข้าคลัง · ล้างที่เลือก
 // v14.14.92: สีกระดาษ “เลือกสีเอง” บน iPad ไม่เปลี่ยน → แก้ (ผูกช่องสีโดยตรง + เปลี่ยนสดขณะเลือก)
+// v14.14.93: แถบระบายสีย่อเล็ก (แถวเดียว 14 สี) + โหมดวาดภาพซ่อนเครื่องมือทำงาน · Apple Pencil ที่ถูกส่งมาเป็น touch ยังวาดได้ · แถบล็อกไม่ยุ่งกับปากกา
 const lgRmd=L=>L&&L.rmd!=null&&L.rmd!==""&&!isNaN(+L.rmd)?Math.max(0,Math.min(365,+L.rmd)):90;
 const lgMiles=L=>{ const r=lgRmd(L); return [...new Set([r,30,14,7,3,1,0])].filter(m=>m<=r).sort((a,b)=>b-a); };
 const legalState=L=>{
@@ -2968,8 +2969,11 @@ if(Math.hypot(x-(b[0]+b[2])/2,y-(b[3]+6))<=18*inkPx()){ ink.drag={mode:"scale",a
  if(hi>=0&&!ink.sel.idx.has(hi)){ const idx=new Set(ink.sel.idx); inkExpandSel(idx,pg0.strokes,hi); ink.sel={idx,box:inkBBox(pg0.strokes,idx)}; inkToolbar(); ink.drag={mode:"move",id:e.pointerId,sx:x,sy:y,dx:0,dy:0,hide:idx}; inkRedraw(); inkDrawSel(); return true; } }
 if(x>=b[0]-pad&&x<=b[2]+pad&&y>=b[1]-pad&&y<=b[3]+pad){ ink.drag={mode:"move",id:e.pointerId,sx:x,sy:y,dx:0,dy:0,hide:ink.sel.idx}; inkRedraw(); inkDrawSel(); return true; } ink.sel=null; inkToolbar(); inkOverClear(); inkRedraw(); return false;
 }
+// v14.14.93: บาง iPad ส่ง Apple Pencil มาเป็น "touch" → ดูจากมุมเอียง/altitude แล้วนับเป็นปากกา (จำ pointerId ไว้ให้ move/up ตรงกัน)
+const inkPenIds=new Set();
+const inkPT=e=>{ const t=e.pointerType; if(t==="pen")return "pen"; if(t==="touch"){ if(inkPenIds.has(e.pointerId))return "pen"; if(e.type==="pointerdown"&&((e.tiltX||e.tiltY)||(typeof e.altitudeAngle==="number"&&e.altitudeAngle>0&&e.altitudeAngle<1.5))){ inkPenIds.add(e.pointerId); return "pen"; } } return t||"mouse"; };
 function inkDown(e){
-ink.rc=null; const t=e.pointerType; try{ const gs=getSelection(); if(gs&&gs.rangeCount&&!gs.isCollapsed)gs.removeAllRanges(); }catch(er){} { const a=document.activeElement; if(a&&a!==document.body&&a.blur&&a.id!=="ink-stage")a.blur(); }
+ink.rc=null; const t=inkPT(e); try{ const gs=getSelection(); if(gs&&gs.rangeCount&&!gs.isCollapsed)gs.removeAllRanges(); }catch(er){} { const a=document.activeElement; if(a&&a!==document.body&&a.blur&&a.id!=="ink-stage")a.blur(); }
 if((t==="pen"||t==="mouse")&&ink.drag&&ink.drag.mode==="draw"){ if(inkDiag.on)inkDiag.overlap++; inkUp({pointerId:ink.drag.id,pointerType:t,type:"pointerup",timeStamp:0}); }
 if(t==="pen"){ ink.penSeen=true; ink.penDown=true; ink.ptrs.forEach((v,id)=>{ if(v.type==="touch")ink.ptrs.delete(id); }); if(ink.drag&&ink.drag.mode==="pan"||ink.drag&&ink.drag.mode==="pinch")ink.drag=null; }
 if(t==="touch"&&(ink.penDown||Date.now()-ink.penUpAt<280))return;      // กันฝ่ามือ
@@ -3003,7 +3007,7 @@ inkLiveStroke();
 function inkMove(e){
 const v=ink.ptrs.get(e.pointerId); const d=ink.drag;
 if(v){ v.x=e.clientX; v.y=e.clientY; }
-if(!d){ if(ink.tool==="laser"&&e.pointerType!=="touch"&&ink.note){ const [hx,hy]=inkToPage(e); inkLaserAdd(hx,hy,0); } return; }
+if(!d){ if(ink.tool==="laser"&&inkPT(e)!=="touch"&&ink.note){ const [hx,hy]=inkToPage(e); inkLaserAdd(hx,hy,0); } return; }
 if(d.mode==="pinch"){
 const ts=[...ink.ptrs.values()].filter(q=>q.type==="touch"); if(ts.length<2)return;
 const dist=Math.hypot(ts[0].x-ts[1].x,ts[0].y-ts[1].y), cx=(ts[0].x+ts[1].x)/2, cy=(ts[0].y+ts[1].y)/2;
@@ -3018,7 +3022,7 @@ if(d.mode==="draw"&&d.snap){ if(d.s.sh==="line"){ d.s.p[3]=+x.toFixed(1); d.s.p[
 if(d.mode==="draw"&&d.s.t==="s"){ d.s.p[3]=+x.toFixed(1); d.s.p[4]=+y.toFixed(1); inkShapeConstrain(d.s,ev.shiftKey||e.shiftKey||ink.shift); continue; }
 if(d.mode==="draw"&&d.s.t==="t"&&d.s.m==="line"){ let X=x,Y=y; const x0=d.x0,y0=d.y0, dx=X-x0, dy=Y-y0; if(Math.hypot(dx,dy)>1){ let a=Math.atan2(dy,dx); const st=Math.PI/12, g=Math.round(a/st)*st; if(ev.shiftKey||e.shiftKey||ink.shift||Math.abs(a-g)<.05){ const L=Math.hypot(dx,dy); X=x0+Math.cos(g)*L; Y=y0+Math.sin(g)*L; } } d.s.p=[d.s.p[0],d.s.p[1],.5,+X.toFixed(1),+Y.toFixed(1),.5]; continue; }
 if(d.mode==="draw"){ const p=d.s.p, lx=p[p.length-3], ly=p[p.length-2]; if(Math.hypot(x-lx,y-ly)<0.7)continue;
-const pr=e.pointerType==="pen"?(ev.pressure||e.pressure||.5):.5; (d.hist||(d.hist=[])).push([x,y,ev.timeStamp]); if(d.hist.length>6)d.hist.shift(); p.push(+x.toFixed(1),+y.toFixed(1),+pr.toFixed(2)); d.pmin=Math.min(d.pmin,pr); d.pmax=Math.max(d.pmax,pr); }
+const pr=inkPT(e)==="pen"?(ev.pressure||e.pressure||.5):.5; (d.hist||(d.hist=[])).push([x,y,ev.timeStamp]); if(d.hist.length>6)d.hist.shift(); p.push(+x.toFixed(1),+y.toFixed(1),+pr.toFixed(2)); d.pmin=Math.min(d.pmin,pr); d.pmax=Math.max(d.pmax,pr); }
 else if(d.mode==="erase"){ inkEraseAt(x,y); }
 else if(d.mode==="laser"){ inkLaserAdd(x,y,1); if(Math.hypot(e.clientX-d.x0,e.clientY-d.y0)>6)d.moved=1; }
 else if(d.mode==="lasso"){ d.poly.push([x,y]); }
@@ -3032,7 +3036,7 @@ else if(d.mode==="move"||d.mode==="scale"||d.mode==="rot")inkDrawSel();
 }
 function inkUp(e){
 const t=ink.ptrs.get(e.pointerId); ink.ptrs.delete(e.pointerId);
-if(e.pointerType==="pen"){ ink.penDown=false; ink.penUpAt=Date.now(); }
+if(inkPT(e)==="pen"){ ink.penDown=false; ink.penUpAt=Date.now(); } { const pid=e.pointerId; setTimeout(()=>inkPenIds.delete(pid),0); }
 const d=ink.drag; if(!d)return; clearTimeout(d.holdT);
 if(d.mode==="pinch"){ if([...ink.ptrs.values()].filter(q=>q.type==="touch").length<2){ ink.drag=null; ink.pinch=null; } return; }
 if(e.pointerId!==d.id)return;
@@ -3043,7 +3047,7 @@ if(d.mode==="draw"&&d.s.t==="s"){ inkShapeFinish(d.s); inkCommitAppend(d.s); { c
 else if(d.mode==="rot"){ if(Math.abs(d.th)>.01){ const idx=ink.sel.idx, pg=inkPage(); const next=pg.strokes.map((s,i)=>idx.has(i)?inkRotated(s,d.cx,d.cy,d.th):s); ink.sel={idx,box:inkBBox(next,idx)}; inkCommit(next,true); } else{ inkRedraw(); inkDrawSel(); } }
 else if(d.mode==="scale"){ if(Math.abs(d.fx-1)>.01||Math.abs(d.fy-1)>.01){ const idx=ink.sel.idx, pg=inkPage(), b=ink.sel.box; const next=pg.strokes.map((s,i)=>idx.has(i)?inkScaled(s,b[0],b[1],d.fx,d.fy):s); ink.sel={idx,box:[b[0],b[1],b[0]+(b[2]-b[0])*d.fx,b[1]+(b[3]-b[1])*d.fy]}; if(idx.size===1){ const q=next[[...idx][0]]; if(q&&q.t==="s")inkRememberShape(q); } inkCommit(next,true); } else{ inkRedraw(); inkDrawSel(); } }
 else if(d.mode==="draw"&&d.s.t==="t"){ const s=d.s, L=s.p.length>=6?Math.hypot(s.p[s.p.length-3]-s.p[0],s.p[s.p.length-2]-s.p[1]):0; if(L<5&&s.p.length<=9){ inkOverClear(); if(!inkTapeTap(s.p[0],s.p[1]))inkRedraw(); return; } inkCommitAppend(s,false); }
-else if(d.mode==="draw"){ const s=d.s; s.v=(d.pmax-d.pmin>0.12&&e.pointerType==="pen")?1:0; inkCommitAppend(s,!!(d.inc&&!d.snap&&!ink.sel&&d.li>=Math.floor(s.p.length/3))); }
+else if(d.mode==="draw"){ const s=d.s; s.v=(d.pmax-d.pmin>0.12&&inkPT(e)==="pen")?1:0; inkCommitAppend(s,!!(d.inc&&!d.snap&&!ink.sel&&d.li>=Math.floor(s.p.length/3))); }
 else if(d.mode==="text"){ ink.drag=null; inkTextAt(d.x,d.y,d.sticky); return; }
 else if(d.mode==="laser"){ if(typeof inkLaserUp==="function")inkLaserUp(); else ink.laserDown=false; if(!d.moved&&ink.pres)inkLinkTap(e); return; }
 else if(d.mode==="pan"){ if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<6&&(ink.tool==="hand"||ink.pres))inkLinkTap(e); return; }
@@ -11434,7 +11438,8 @@ async function ntKeepAll(L){ for(const n of L){ await ntSet(n._id,{opened:ntToda
  const canScroll=(t,dx,dy)=>{ for(let n=t;n&&n!==d;n=n.parentElement){ if(n.id==="ink-stage")return true; if(n.tagName==="INPUT"||n.tagName==="TEXTAREA"||n.tagName==="SELECT"||n.isContentEditable)return true;
    const cs=getComputedStyle(n); if(Math.abs(dy)>=Math.abs(dx)&&/(auto|scroll)/.test(cs.overflowY)&&n.scrollHeight>n.clientHeight+1)return true; if(Math.abs(dx)>Math.abs(dy)&&/(auto|scroll)/.test(cs.overflowX)&&n.scrollWidth>n.clientWidth+1)return true; } return false; };
  let p0=null; d.addEventListener("touchstart",e=>{ const t=e.touches[0]; p0=t?[t.clientX,t.clientY]:null; },{passive:true,capture:true});
- d.addEventListener("touchmove",e=>{ if(!on()||e.touches.length>1||!p0)return; const t=e.touches[0], dx=t.clientX-p0[0], dy=t.clientY-p0[1]; if(!canScroll(e.target,dx,dy)&&e.cancelable)e.preventDefault(); },{passive:false,capture:false});
+ d.addEventListener("touchmove",e=>{ if(!on()||e.touches.length>1||!p0)return; const t=e.touches[0]; if(t&&t.touchType==="stylus")return;   // v14.14.93: ไม่ยุ่งกับ Apple Pencil
+ const dx=t.clientX-p0[0], dy=t.clientY-p0[1]; if(!canScroll(e.target,dx,dy)&&e.cancelable)e.preventDefault(); },{passive:false,capture:false});
  addEventListener("scroll",()=>{ if(on()&&document.documentElement.classList.contains("ink-lock")&&scrollY)scrollTo(0,0); },{passive:true});
  if(window.visualViewport)visualViewport.addEventListener("scroll",()=>{ if(on())snap(); });
  // ---- ความสูงคงที่ (อัปเดตเฉพาะตอนเปิด/หมุนจอ/ปรับขนาดจริง ไม่ใช่ตอนคีย์บอร์ดขึ้น) ----
@@ -11451,21 +11456,25 @@ async function ntKeepAll(L){ for(const n of L){ await ntSet(n._id,{opened:ntToda
  // ระหว่างพิมพ์ชื่อ: ถ้ากระดานถูกเลื่อนเองโดยไม่ได้แตะพื้นที่เขียน → คืนตำแหน่งทันที
  { const _a=inkApply; inkApply=function(){ if(keep&&!moved&&ink.note){ if(ink.board){ ink.vx=keep.vx; ink.vy=keep.vy; ink.z=keep.z; } else ink.z=keep.z; } return _a.apply(this,arguments); }; }
 })();
+// v14.14.93: ผลวัด (⋯ › วัดความลื่น) แนบสถานะเพิ่ม ใช้ไล่ปัญหาปากกาบนอุปกรณ์จริง
+{ const _r=inkDiagReport; inkDiagReport=function(){ const r=_r.apply(this,arguments); const a=document.activeElement;
+ const x="สถานะ: tool="+ink.tool+" · นิ้ว="+ink.fingerMode+" · penSeen="+!!ink.penSeen+" · penDown="+!!ink.penDown+" · ptrs="+(ink.ptrs?ink.ptrs.size:0)+" · drag="+(ink.drag?ink.drag.mode:"-")+" · โฟกัส="+((a&&(a.id||a.tagName))||"-")+" · lock="+document.documentElement.classList.contains("ink-lock")+" · สูง="+(el("inkdlg").style.height||"auto")+" · "+navigator.userAgent.replace(/^.*?\(([^)]*)\).*$/,"$1");
+ return Array.isArray(r)?[...r,x]:String(r)+"\n"+x; }; }
 // ===== ระบายสี/ฝึกวาด: แถบเครื่องมือระบายสีแบบเห็นชัด (v14.14.90) =====
 // ปัญหา: เปิดหน้าระบายสีแล้วหาถังสี/ปากกา/ไฮไลต์ไม่เจอ (ไอคอนเล็กปนกับเครื่องมือทำงาน 20 ตัว · มือถืออยู่นอกจอ ต้องเลื่อน · เลือกถังสีแล้วไม่มีแถบสี)
 // แก้: สมุดระบายสี/ฝึกวาด/ภาพของฉัน → แถบ “ระบายสี” ใต้หัว: ปุ่มใหญ่มีชื่อ 🪣 ถังสี · ✏️ ปากกา · 🖍 ไฮไลต์ · ยางลบ · ✋ เลื่อน + จานสี 24 สี
 //     เปิดหน้าระบายสี = เลือกถังสีให้เลย · ฝึกวาด = ปากกา · ถังสีในแถบเครื่องมือหลักมีแถบสีแล้ว
-const ART_PAL=["#e53935","#f4511e","#fb8c00","#ffb300","#fdd835","#fff176","#c0ca33","#7cb342","#43a047","#aed581","#00897b","#00acc1","#81d4fa","#1e88e5","#3949ab","#b39ddb","#8e24aa","#d81b60","#f06292","#f8bbd0","#a1887f","#795548","#9e9e9e","#212121"];
+const ART_PAL=["#e53935","#fb8c00","#fdd835","#7cb342","#43a047","#00acc1","#1e88e5","#3949ab","#8e24aa","#d81b60","#f8bbd0","#795548","#9e9e9e","#212121"];   // v14.14.93: ย่อเหลือ 14 สี (＋ = พาเลตเต็ม 38 สี)
 const ART_TOOLS=[["fill","🪣","ถังสี"],["pen","✏️","ปากกา"],["hl","🖍","ไฮไลต์"],["eraser","🧽","ยางลบ"],["hand","✋","เลื่อน"]];
 const inkArtKind=n=>{ if(!n||n.kind!==INKKIND)return ""; const ks=Object.values(n.ptpl||{}).map(t=>t&&t.k||""); if(ks.some(k=>/^les/.test(k))||/^(ฝึกวาด|สมุดฝึกวาด)/.test(n.title||""))return "les"; if(ks.some(k=>/^(col|cn)\d/.test(k))||/^ระบายสี/.test(n.title||""))return "col"; return n.art===1?"free":""; };
 function inkArtBar(){ const d=el("inkdlg"); if(!d)return; let b=el("ink-artbar"); const kind=ink.note?inkArtKind(ink.note):"";
  d.classList.toggle("art-mode",!!kind); if(!kind){ if(b)b.hidden=true; return; }
  if(!b){ b=document.createElement("div"); b.id="ink-artbar"; b.className="ink-artbar"; const top=d.querySelector(".ink-top"); top.insertAdjacentElement("afterend",b);
   b.addEventListener("click",e=>{ const c=e.target.closest("[data-icolor]"); if(c&&!["fill","pen","hl"].includes(ink.tool)){ ink.tool="fill"; ink.sel=null; } },true); }
- b.hidden=false; const key=ink.tool==="hl"?"hl":"pen", cur=(ink.color[key]||"").toLowerCase(), pal=ink.tool==="hl"?INK_HL_ALL:ART_PAL;
- b.innerHTML=`<span class="ab-tools">${ART_TOOLS.map(([k,i,l])=>`<button type="button" class="ab-t${ink.tool===k?" on":""}" data-itool="${k}" aria-pressed="${ink.tool===k}"><span>${i}</span>${l}</button>`).join("")}</span>`+
-  `<span class="ab-cols">${pal.map(c=>`<button type="button" class="ab-c${cur===c.toLowerCase()?" on":""}" data-icolor="${c}" style="background:${c}" aria-label="สี ${c}"></button>`).join("")}${cur&&!pal.some(c=>c.toLowerCase()===cur)?`<button type="button" class="ab-c on" data-icolor="${cur}" style="background:${cur}" aria-label="สีที่เลือก"></button>`:""}<button type="button" class="ab-c ab-more" data-icmore="1" title="เลือกสีเอง / สีเพิ่มเติม" aria-label="สีเพิ่มเติม">＋</button></span>`+
-  `<span class="ab-hint">${ink.tool==="fill"?"แตะในช่องว่างเพื่อเติมสี · แตะซ้ำเพื่อเปลี่ยนสี":ink.tool==="hand"?"ลากเพื่อเลื่อน · สองนิ้วเพื่อซูม":ink.tool==="eraser"?"ลากทับสีที่ต้องการลบ":"เลือกสีแล้วระบายได้เลย"}</span>`; }
+ b.hidden=false; const key=ink.tool==="hl"?"hl":"pen", cur=(ink.color[key]||"").toLowerCase(), pal=ink.tool==="hl"?INK_HL:ART_PAL;
+ b.innerHTML=`<span class="ab-tools">${ART_TOOLS.map(([k,i,l])=>`<button type="button" class="ab-t${ink.tool===k?" on":""}" data-itool="${k}" aria-pressed="${ink.tool===k}" title="${l}"><span>${i}</span><em>${l}</em></button>`).join("")}</span>`+
+  `<span class="ab-cols">${pal.map(c=>`<button type="button" class="ab-c${cur===c.toLowerCase()?" on":""}" data-icolor="${c}" style="background:${c}" aria-label="สี ${c}"></button>`).join("")}${cur&&!pal.some(c=>c.toLowerCase()===cur)?`<button type="button" class="ab-c on" data-icolor="${cur}" style="background:${cur}" aria-label="สีที่เลือก"></button>`:""}<button type="button" class="ab-c ab-more" data-icmore="1" title="สีเพิ่มเติม / เลือกสีเอง" aria-label="สีเพิ่มเติม">＋</button></span>`+
+  ""; }
 { const _t=inkToolbar; inkToolbar=function(){ const r=_t.apply(this,arguments); try{
   // ถังสีในแถบหลัก: แสดงแถบสีด้วย (เดิมว่าง)
   const box=el("ink-colors"); if(box&&ink.tool==="fill"&&!box.innerHTML){ const cur=ink.color.pen; box.innerHTML=INK_PEN.map(c=>`<button type="button" class="ink-c${cur===c?" on":""}" data-icolor="${c}" style="background:${c}" aria-label="สี ${c}"></button>`).join("")+`<button type="button" class="ink-c ink-cmore" data-icmore="1" title="สีเพิ่มเติม" aria-label="สีเพิ่มเติม">＋</button>`; }

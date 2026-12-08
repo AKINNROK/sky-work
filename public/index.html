@@ -1270,6 +1270,16 @@ html.ink-lock body{position:fixed;left:0;right:0;width:100%}
 @media(max-width:760px){.ink-artbar{gap:8px;padding:6px 8px}.ink-artbar .ab-t{padding:7px 10px;font-size:13px;min-height:38px}.ink-artbar .ab-cols{flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding:2px 2px 4px;scrollbar-width:none}.ink-artbar .ab-c{width:32px;height:32px}.ink-artbar .ab-hint{display:none}}
 .inkdlg.pres .ink-artbar{display:none}
 .nsel-bar .ns-del:not([disabled]){color:var(--over,#c0392b);box-shadow:inset 0 0 0 1.5px currentColor}
+/* ===== v14.14.93: แถบระบายสีย่อขนาด + โหมดวาดภาพซ่อนเครื่องมือทำงาน ===== */
+.ink-artbar{gap:6px 10px;padding:4px 10px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.ink-artbar::-webkit-scrollbar{display:none}
+.ink-artbar .ab-tools,.ink-artbar .ab-cols{flex-wrap:nowrap;flex:none}
+.ink-artbar .ab-t{padding:5px 9px;min-height:32px;font-size:12.5px;gap:4px;border-radius:10px}.ink-artbar .ab-t span{font-size:15px}.ink-artbar .ab-t em{font-style:normal}
+.ink-artbar .ab-c{width:24px;height:24px;border-width:1.5px}.ink-artbar .ab-c.on{outline-width:2px;outline-offset:1px}.ink-artbar .ab-more{font-size:14px}
+@media(max-width:960px){.ink-artbar .ab-t em{display:none}}@media(max-width:760px){.ink-artbar .ab-t{padding:5px 8px}.ink-artbar .ab-c{width:28px;height:28px}.ink-artbar .ab-cols{overflow:visible}}
+.inkdlg.art-mode #ink-colors{display:none}
+.inkdlg.art-mode #ink-tools [data-itool="laser"],.inkdlg.art-mode #ink-tools [data-itool="tape"],.inkdlg.art-mode #ink-tools [data-itool="sticky"],.inkdlg.art-mode #ink-tools [data-itool="text"],.inkdlg.art-mode #ink-tools [data-itool="fill"],.inkdlg.art-mode #ink-tools [data-itool="pen"],.inkdlg.art-mode #ink-tools [data-itool="hl"],.inkdlg.art-mode #ink-tools [data-itool="eraser"],.inkdlg.art-mode #ink-tools [data-itool="hand"],
+.inkdlg.art-mode #ink-tools [data-iact="stk"],.inkdlg.art-mode #ink-tools [data-iact="mic"],.inkdlg.art-mode #ink-tools [data-iact="calc"],.inkdlg.art-mode #ink-tools [data-iact="ai"],.inkdlg.art-mode #ink-tools [data-iact="act"],.inkdlg.art-mode #ink-tools [data-iact="cap"]{display:none}
+.inkdlg.art-mode #ink-presbtn{display:none}
 </style>
 </head><body>
 <div class="shell">
@@ -1702,4 +1712,4 @@ setTimeout(function(){ if(window.__skyBoot)return; var d=document.createElement(
 d.style.cssText="position:fixed;left:16px;right:16px;bottom:16px;z-index:99999;background:#fff;color:#23272c;border-radius:16px;padding:16px 18px;box-shadow:0 8px 30px rgba(0,0,0,.2);font:14px/1.7 sans-serif";
 d.innerHTML="<b>Sky Plan โหลดไม่สำเร็จ</b><br>ลองกด <b>Ctrl+Shift+R</b> (มือถือ: ปิดแอปแล้วเปิดใหม่) · ถ้ายังไม่ขึ้น ส่งข้อความนี้ให้ผู้ดูแล:<br><code style='font-size:12px;word-break:break-all'>"+(window.__errs.join(" | ")||"ไม่พบ error (ไฟล์สคริปต์อาจโหลดไม่ถึง)")+"</code>"; document.body.appendChild(d); },8000);
 </script>
-<script src="app.js?v=14.14.92"></script></body></html>
+<script src="app.js?v=14.14.93"></script></body></html>
