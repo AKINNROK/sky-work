@@ -1280,6 +1280,19 @@ html.ink-lock body{position:fixed;left:0;right:0;width:100%}
 .inkdlg.art-mode #ink-tools [data-itool="laser"],.inkdlg.art-mode #ink-tools [data-itool="tape"],.inkdlg.art-mode #ink-tools [data-itool="sticky"],.inkdlg.art-mode #ink-tools [data-itool="text"],.inkdlg.art-mode #ink-tools [data-itool="fill"],.inkdlg.art-mode #ink-tools [data-itool="pen"],.inkdlg.art-mode #ink-tools [data-itool="hl"],.inkdlg.art-mode #ink-tools [data-itool="eraser"],.inkdlg.art-mode #ink-tools [data-itool="hand"],
 .inkdlg.art-mode #ink-tools [data-iact="stk"],.inkdlg.art-mode #ink-tools [data-iact="mic"],.inkdlg.art-mode #ink-tools [data-iact="calc"],.inkdlg.art-mode #ink-tools [data-iact="ai"],.inkdlg.art-mode #ink-tools [data-iact="act"],.inkdlg.art-mode #ink-tools [data-iact="cap"]{display:none}
 .inkdlg.art-mode #ink-presbtn{display:none}
+/* ===== v14.14.94: สีประจำ ===== */
+.ink-fav{border-bottom:1px solid var(--line);margin-bottom:8px;padding-bottom:6px}
+.ink-pop .ink-c.fav-x{color:#fff;font:700 15px/1 system-ui;text-shadow:0 0 3px rgba(0,0,0,.6);display:grid;place-items:center}
+.ink-pop.fav-edit .ink-c.fav-on{outline:3px solid var(--accent);outline-offset:2px;position:relative}
+.ink-pop.fav-edit .ink-c.fav-on:after{content:"📌";position:absolute;right:-6px;top:-8px;font-size:11px}
+/* ===== v14.14.95: วงสีล่าสุด + เมนูสีอยู่เหนือแถบสิ่งที่เลือก ===== */
+.ink-pop{z-index:75}
+.ink-c.ink-recent{position:relative;box-shadow:0 0 0 2px var(--card),0 0 0 3.5px var(--ink-3)}
+.ink-c.ink-recent:after{content:"↺";position:absolute;right:-7px;bottom:-7px;width:15px;height:15px;border-radius:50%;background:var(--card);color:var(--ink-2);font:700 10px/15px system-ui;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.ink-c.ink-recent.empty{background:repeating-linear-gradient(45deg,var(--paper) 0 4px,var(--line) 4px 6px);opacity:.7;cursor:default}
+.ink-csep{width:1px;height:22px;background:var(--line);margin:0 3px;flex:none;align-self:center}
+.ink-rot0{border:0;border-radius:999px;padding:4px 10px;background:var(--accent);color:#fff;font:600 12px/1.4 var(--body,inherit);cursor:pointer;margin-right:6px}.ink-rot0[hidden]{display:none}
+.inkdlg.ink-rotated .ink-rulh,.inkdlg.ink-rotated .ink-rulv,.inkdlg.ink-rotated .ink-rulc,.inkdlg.ink-rotated #ink-rul{visibility:hidden}
 </style>
 </head><body>
 <div class="shell">
@@ -1712,4 +1725,4 @@ setTimeout(function(){ if(window.__skyBoot)return; var d=document.createElement(
 d.style.cssText="position:fixed;left:16px;right:16px;bottom:16px;z-index:99999;background:#fff;color:#23272c;border-radius:16px;padding:16px 18px;box-shadow:0 8px 30px rgba(0,0,0,.2);font:14px/1.7 sans-serif";
 d.innerHTML="<b>Sky Plan โหลดไม่สำเร็จ</b><br>ลองกด <b>Ctrl+Shift+R</b> (มือถือ: ปิดแอปแล้วเปิดใหม่) · ถ้ายังไม่ขึ้น ส่งข้อความนี้ให้ผู้ดูแล:<br><code style='font-size:12px;word-break:break-all'>"+(window.__errs.join(" | ")||"ไม่พบ error (ไฟล์สคริปต์อาจโหลดไม่ถึง)")+"</code>"; document.body.appendChild(d); },8000);
 </script>
-<script src="app.js?v=14.14.93"></script></body></html>
+<script src="app.js?v=14.14.96"></script></body></html>
