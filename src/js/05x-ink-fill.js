@@ -12,7 +12,7 @@ function inkFillHit(s,wx,wy){ const p=s.p, x0=Math.min(p[0],p[3]), y0=Math.min(p
 const inkHex=c=>{ const m=String(c||"").match(/^#?([0-9a-f]{6})$/i); const h=m?m[1]:"2563eb"; return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)]; };
 async function inkFillAt(wx,wy){ if(inkFillBusy||!ink.note)return; inkFillBusy=true;
  try{ inkRedraw(); const c=el("ink-base"), W=c.width, H=c.height; if(!W||!H)return;
-  const bx=Math.round(ink.board?(wx-ink.vx)*ink.k:wx*ink.k), by=Math.round(ink.board?(wy-ink.vy)*ink.k:wy*ink.k); if(bx<0||by<0||bx>=W||by>=H)return;
+  const _o=inkO(), bx=Math.round((wx+_o[0])*ink.k), by=Math.round((wy+_o[1])*ink.k); if(bx<0||by<0||bx>=W||by>=H)return;
   const img=c.getContext("2d").getImageData(0,0,W,H).data, N=W*H, si=(by*W+bx)*4, sr=img[si], sg=img[si+1], sb=img[si+2];
   const sl=.299*sr+.587*sg+.114*sb;
   if(sl<90){ inkStatus("แตะบนเส้น — แตะในช่องว่างแทน","bad"); return; }
@@ -36,7 +36,7 @@ async function inkFillAt(wx,wy){ if(inkFillBusy||!ink.note)return; inkFillBusy=t
   for(let i=0,j=0;i<bw*bh;i++,j+=4)if(m[i]){ id_.data[j]=cr; id_.data[j+1]=cg; id_.data[j+2]=cb; id_.data[j+3]=255; }
   cx.putImageData(id_,0,0); let src=cv.toDataURL("image/png");
   let sc=1; while(src.length>740000&&sc>.2){ sc*=.6; const c2=document.createElement("canvas"); c2.width=Math.max(1,Math.round(bw*sc)); c2.height=Math.max(1,Math.round(bh*sc)); const x2=c2.getContext("2d"); x2.imageSmoothingEnabled=false; x2.drawImage(cv,0,0,c2.width,c2.height); src=c2.toDataURL("image/png"); }
-  const toW=(px,py)=>ink.board?[ink.vx+px/ink.k,ink.vy+py/ink.k]:[px/ink.k,py/ink.k];
+  const toW=(px,py)=>[px/ink.k-_o[0],py/ink.k-_o[1]];
   const [X0,Y0]=toW(x0,y0), [X1,Y1]=toW(x1+1,y1+1), id="f"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   await inkImgSet(id,src); inkImgDirty.add(id);
   const pg=inkPage(); ink.undo.push({p:ink.cur,s:pg.strokes}); if(ink.undo.length>80)ink.undo.shift(); ink.redo=[];
