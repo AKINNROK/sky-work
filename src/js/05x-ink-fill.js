@@ -48,11 +48,22 @@ async function inkFillAt(wx,wy){ if(inkFillBusy||!ink.note)return; inkFillBusy=t
   pg.strokes=[...pg.strokes.filter(s=>!old.has(s)),{t:"i",id,c:"#000",w:0,mul:1,fill:1,p:[+X0.toFixed(2),+Y0.toFixed(2),0,+X1.toFixed(2),+Y1.toFixed(2),0]}]; pg.dirty=true;
   try{ inkUndoState(); }catch(e){} inkRedraw(); inkDirty(); if(edge&&ink.board)inkStatus("เติมเฉพาะส่วนที่เห็นบนจอ — ซูมออกเพื่อเติมทั้งช่อง","ok"); }
  catch(e){ console.error(e); inkStatus("เติมสีไม่สำเร็จ","bad"); } finally{ inkFillBusy=false; } }
-(function(){ const st=el("ink-stage"); if(!st)return;
- st.addEventListener("pointerdown",e=>{ if(ink.tool!=="fill"||!ink.note||ink.pres)return; if(e.target.closest("#ink-selbar,.ink-rulh,.ink-rulv,.ink-rulc,button,input,textarea"))return;
-  if(e.pointerType==="touch"&&(ink.penSeen||ink.ptrs&&ink.ptrs.size))return;   // นิ้ว = เลื่อน/ซูม เมื่อใช้ปากกา
-  e.preventDefault(); e.stopImmediatePropagation(); ink.rc=null; const [x,y]=inkToPage(e); inkFillAt(x,y); },true); })();
+// v14.14.99: ปากกา/เมาส์ = เติมทันที · นิ้ว = รอดูก่อน: ถ้าเป็นแตะสั้นๆ จุดเดียว (ไม่ลาก ไม่มีนิ้วที่สอง) ค่อยเติมตอนยกนิ้ว
+//            ลาก = เลื่อน · สองนิ้ว = ซูม/หมุน (ไม่เติมสีโดยไม่ตั้งใจ)
+(function(){ const st=el("ink-stage"); if(!st)return; let tap=null, touches=0;
+ const skip=e=>e.target.closest("#ink-selbar,.ink-rulh,.ink-rulv,.ink-rulc,button,input,textarea");
+ st.addEventListener("pointerdown",e=>{ if(ink.tool!=="fill"||!ink.note||ink.pres)return; if(skip(e))return;
+  const pt=(typeof inkPT==="function"?inkPT(e):e.pointerType);
+  if(pt==="touch"){ touches++; if(touches>1||(ink.ptrs&&[...ink.ptrs.values()].some(v=>v.type==="touch"))){ tap=null; return; }
+   ink.rc=null; tap={id:e.pointerId,x:e.clientX,y:e.clientY,t:Date.now(),p:inkToPage(e)}; return; }   // ให้ inkDown จัดการเลื่อน/ซูมตามปกติ
+  tap=null; e.preventDefault(); e.stopImmediatePropagation(); ink.rc=null; const [x,y]=inkToPage(e); inkFillAt(x,y); },true);
+ st.addEventListener("pointermove",e=>{ if(tap&&e.pointerId===tap.id&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>10)tap=null; },true);
+ const end=e=>{ if(e.pointerType==="touch"||(typeof inkPT==="function"&&inkPT(e)==="touch"))touches=Math.max(0,touches-1);
+  const t=tap; if(!t||e.pointerId!==t.id)return; tap=null; if(e.type!=="pointerup"||ink.tool!=="fill"||touches>0)return;
+  if(Date.now()-t.t>650||Math.hypot(e.clientX-t.x,e.clientY-t.y)>10)return; setTimeout(()=>inkFillAt(t.p[0],t.p[1]),0); };
+ st.addEventListener("pointerup",end,true); st.addEventListener("pointercancel",end,true);
+ el("inkdlg")&&el("inkdlg").addEventListener("close",()=>{ tap=null; touches=0; }); })();
 // ตัวเลือกของถังสี: ระดับปิดช่องว่างเส้น
 { const _t=inkToolbar; inkToolbar=function(){ const r=_t.apply(this,arguments); try{ const sz=el("ink-sizes"); if(sz&&ink.tool==="fill"){
-  sz.innerHTML=`<span class="ink-fillopt">🪣 ปิดช่องว่างเส้น <select id="ink-fillgap" aria-label="ปิดช่องว่างเส้น">${[[0,"ไม่ปิด"],[1,"เล็ก"],[2,"กลาง"],[3,"มาก"],[4,"มากสุด"]].map(([v,l])=>`<option value="${v}"${inkFillGap===v?" selected":""}>${l}</option>`).join("")}</select> · ใช้สีปากกาที่เลือก · แตะซ้ำเพื่อเปลี่ยนสี</span>`;
+  sz.innerHTML=`<span class="ink-fillopt">🪣 ปิดช่องว่างเส้น <select id="ink-fillgap" aria-label="ปิดช่องว่างเส้น">${[[0,"ไม่ปิด"],[1,"เล็ก"],[2,"กลาง"],[3,"มาก"],[4,"มากสุด"]].map(([v,l])=>`<option value="${v}"${inkFillGap===v?" selected":""}>${l}</option>`).join("")}</select> · แตะ = เติมสี · ลากนิ้ว = เลื่อน · สองนิ้ว = ซูม</span>`;
   const s=el("ink-fillgap"); s.onchange=()=>{ inkFillGap=+s.value; try{ localStorage.setItem(INKF_K,String(inkFillGap)); }catch(er){} }; ["pointerdown","click"].forEach(t=>s.addEventListener(t,ev=>ev.stopPropagation())); } }catch(e){} return r; }; }

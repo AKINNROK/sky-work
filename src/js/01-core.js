@@ -1,4 +1,4 @@
-const APP_VERSION="14.14.98"; const APP_DATE="8 ธ.ค. 2026";
+const APP_VERSION="15.0.0"; const APP_DATE="9 ธ.ค. 2026";
 const MTH=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
 const MTHFULL=["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
 const DOW=["อา","จ","อ","พ","พฤ","ศ","ส"];
@@ -51,7 +51,11 @@ return null; };
 // v14.14.96: หมุนหน้า/กระดานด้วยสองนิ้ว (มุมมอง) · ตั้งตรงอัตโนมัติเมื่อใกล้ 0/90° · ปุ่ม ⟲ ตั้งตรง
 // v14.14.97: ไล่สี (Gradient) — ปากกา/ไฮไลต์/ถังสี/เปลี่ยนสีที่เลือก · สีที่ 2 หรือ 8 ชุดสำเร็จรูป · ทิศถังสี 4 แบบ
 // v14.14.98: ไล่สีเอง — เลือกสีทีละจุดจากวงล้อ 2–6 จุด · กลับด้าน · บันทึกเป็น “ชุดของฉัน” (ซิงก์ทุกเครื่อง) · ลบได้
+// v14.14.99: ถังสี + นิ้ว — แตะ = เติม · ลาก = เลื่อน · สองนิ้ว = ซูม/หมุน (เดิมแตะนิ้วแรกก็เติมทันที ซูมไม่ได้)
 const lgRmd=L=>L&&L.rmd!=null&&L.rmd!==""&&!isNaN(+L.rmd)?Math.max(0,Math.min(365,+L.rmd)):90;
+// v14.14.100: บันทึกที่ปักหมุดไม่เข้าคลังเด็ดขาด · ดึงที่ค้างอยู่ในคลังกลับอัตโนมัติ · ปักหมุดตัวในคลัง = ออกจากคลัง
+// v14.14.101: คลังเข้าใจง่ายขึ้น — ปุ่ม ⓘ อธิบาย+ตั้งค่า · ป้าย ⏳ เข้าคลังใน X วัน · ร่างของบันทึกที่ถูกลบไม่ค้างแจ้งเตือน
+// v15.0.0: ขึ้นเลขรุ่นหลัก 15 (รวมทุกอย่างถึง 14.14.101) · ต่อไป: แก้บั๊ก = 15.0.x · ฟีเจอร์ใหม่ = 15.x.0
 const lgMiles=L=>{ const r=lgRmd(L); return [...new Set([r,30,14,7,3,1,0])].filter(m=>m<=r).sort((a,b)=>b-a); };
 const legalState=L=>{
 const d=legalDue(L), miss=!L.person;
@@ -530,7 +534,8 @@ const emitMeta=id=>{(listeners.meta.get(id)||[]).forEach(cb=>cb(snapDoc(id,cache
 const uuid=()=>crypto.randomUUID?crypto.randomUUID():"id"+Date.now()+Math.random().toString(36).slice(2);
 let lastErr=null;
 function ntStamp(coll,data,prev){
-if(coll!=="note"||!data)return;{ const now=new Date().toISOString(), sig=o=>o?JSON.stringify(["title","body","updated","pages","kind","tag","files","color"].map(k=>o[k]===undefined?null:o[k])):"";   // v14.14.89: เวลาแก้ไข/สร้างล่าสุด (mt) — นับเฉพาะเนื้อหาเปลี่ยน ไม่นับการเปิดอ่าน/ปักหมุด/ย้ายโฟลเดอร์
+if(coll!=="note"||!data)return; if(data.pin===true&&data.arch===true)data.arch=false;   // v14.14.100: ปักหมุด = ไม่อยู่ในคลัง
+{ const now=new Date().toISOString(), sig=o=>o?JSON.stringify(["title","body","updated","pages","kind","tag","files","color"].map(k=>o[k]===undefined?null:o[k])):"";   // v14.14.89: เวลาแก้ไข/สร้างล่าสุด (mt) — นับเฉพาะเนื้อหาเปลี่ยน ไม่นับการเปิดอ่าน/ปักหมุด/ย้ายโฟลเดอร์
  if(!prev){ data.ct=data.ct||now; data.mt=data.mt||now; } else { if(prev.ct&&!data.ct)data.ct=prev.ct; if(sig(prev)!==sig(data))data.mt=now; else if(prev.mt&&!data.mt)data.mt=prev.mt; } }
 }
 async function up(coll,id,data){
