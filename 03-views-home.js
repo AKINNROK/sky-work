@@ -61,7 +61,7 @@ d:d?`${d.getDate()}<br>${MTH[d.getMonth()]}`:"—",c:"var(--run-soft)",ic:"var(-
 budBanner(THISYEAR)+
 `<div class="dash">
 ${HOME_COMPACT?homeStrip():homeQ1()}
-<div class="card hero span2"${tipAttr("ความคืบหน้า · "+scopeLabel()+" · "+pct+"%","เสร็จสิ้น|"+done+" งาน","กำลังดำเนินการ|"+run+" งาน","รอดำเนินการ|"+wait+" งาน",cancelled?"ยกเลิก|"+cancelled+" งาน (ไม่นับ)":"","คิดจาก งานเสร็จ ÷ งานทั้งหมด ไม่รวมงานที่ยกเลิกและไอเดีย")}><div class="lab">ความคืบหน้า · ${scopeLabel()}</div>
+<div class="card hero span2" ${jump("all")}${tipAttr("ความคืบหน้า · "+scopeLabel()+" · "+pct+"%","เสร็จสิ้น|"+done+" งาน","กำลังดำเนินการ|"+run+" งาน","รอดำเนินการ|"+wait+" งาน",cancelled?"ยกเลิก|"+cancelled+" งาน (ไม่นับ)":"","คิดจาก งานเสร็จ ÷ งานทั้งหมด ไม่รวมงานที่ยกเลิกและไอเดีย")}><div class="lab">ความคืบหน้า · ${scopeLabel()}</div>
 <div class="big">${pct}%</div>
 <div class="meta"><span>เสร็จแล้ว ${done} งาน</span><span>เหลืออีก ${A.length-done} งาน</span></div>
 <div class="prog"><i style="width:${pct}%"></i></div></div>
@@ -453,14 +453,14 @@ ${scope==="month"?`<select id="budMonth" style="border:0;background:var(--card);
 </div></div>
 ${budBanner(y)}
 <div class="dash">
-<div class="card hero span2"${tipAttr("ใช้ไปแล้ว "+rawPct+"% ของงบ","งบตั้งไว้|"+baht(B)+" ฿","ใช้จริง|"+baht(A)+" ฿",(B-A>=0?"คงเหลือ|":"เกินงบ|")+baht(Math.abs(B-A))+" ฿",cut>=0&&ytdB?"สะสมถึง "+MTHFULL[cut]+"|ใช้ "+baht(ytdA)+" จากแผน "+baht(ytdB):"","จำนวนหมวด GL ที่มีงบ|"+keys.length)}><div class="lab">ใช้ไปแล้วจาก${scope==="month"?"งบเดือน"+MTHFULL[m]+" "+(y+543):"งบทั้งปี "+(y+543)} ${heroTag}</div>
+<div class="card hero span2" ${regList("bdExpH","รายจ่าย · ตามช่วงที่เลือก",tx.filter(x=>x.kind!=="income").sort((a,b)=>(b.date||"")<(a.date||"")?-1:1).map(dlTx))}${tipAttr("ใช้ไปแล้ว "+rawPct+"% ของงบ","งบตั้งไว้|"+baht(B)+" ฿","ใช้จริง|"+baht(A)+" ฿",(B-A>=0?"คงเหลือ|":"เกินงบ|")+baht(Math.abs(B-A))+" ฿",cut>=0&&ytdB?"สะสมถึง "+MTHFULL[cut]+"|ใช้ "+baht(ytdA)+" จากแผน "+baht(ytdB):"","จำนวนหมวด GL ที่มีงบ|"+keys.length)}><div class="lab">ใช้ไปแล้วจาก${scope==="month"?"งบเดือน"+MTHFULL[m]+" "+(y+543):"งบทั้งปี "+(y+543)} ${heroTag}</div>
 <div class="big">${rawPct}%</div>
 <div class="meta"><span>ใช้จริง ${baht(A)} ฿</span><span>งบตั้งไว้ ${baht(B)} ฿</span><span>${B-A>=0?"คงเหลือ "+baht(B-A):"เกินงบ "+baht(A-B)} ฿</span></div>
 ${cut>=0&&ytdB?`<div class="meta" style="margin-top:4px"><span>สะสมถึง ${MTHFULL[cut]}: แผน ${baht(ytdB)} · ใช้ ${baht(ytdA)} ฿ (${Math.round(ytdA/ytdB*100)}% ของแผนสะสม)</span></div>`:""}
 <div class="prog"><i style="width:${pct}%"></i></div></div>
-<div class="card stat"${tipAttr("รายรับ · "+(scope==="year"?"ทั้งปี":scope==="month"?MTHFULL[m]:"สัปดาห์นี้"),tx.filter(x=>x.kind==="income").length+" รายการ · รวม "+baht(inc)+" ฿",tipList(tx.filter(x=>x.kind==="income").sort((a,b)=>(+b.amount||0)-(+a.amount||0)),x=>(x.note||glLabel(x.gl))+" · "+baht(x.amount)+" ฿",6))}><div class="k"><span class="ic" style="background:var(--ok-soft);color:var(--ok)">${svg(ICON.up,16)}</span> รายรับ</div>
+<div class="card stat" ${regList("bdInc","รายรับ · ตามช่วงที่เลือก",tx.filter(x=>x.kind==="income").sort((a,b)=>(b.date||"")<(a.date||"")?-1:1).map(dlTx))}${tipAttr("รายรับ · "+(scope==="year"?"ทั้งปี":scope==="month"?MTHFULL[m]:"สัปดาห์นี้"),tx.filter(x=>x.kind==="income").length+" รายการ · รวม "+baht(inc)+" ฿",tipList(tx.filter(x=>x.kind==="income").sort((a,b)=>(+b.amount||0)-(+a.amount||0)),x=>(x.note||glLabel(x.gl))+" · "+baht(x.amount)+" ฿",6))}><div class="k"><span class="ic" style="background:var(--ok-soft);color:var(--ok)">${svg(ICON.up,16)}</span> รายรับ</div>
 <div class="v" style="color:var(--ok)">${baht(inc)}</div><div class="d">${scope==="year"?"ทั้งปี":scope==="month"?MTHFULL[m]:"สัปดาห์นี้"}</div></div>
-<div class="card stat"${tipAttr("รายจ่าย · "+(scope==="year"?"ทั้งปี":scope==="month"?MTHFULL[m]:"สัปดาห์นี้"),tx.filter(x=>x.kind!=="income").length+" รายการ · รวม "+baht(exp)+" ฿",tipList(tx.filter(x=>x.kind!=="income").sort((a,b)=>(+b.amount||0)-(+a.amount||0)),x=>(x.note||glLabel(x.gl))+" · "+baht(x.amount)+" ฿",6),"สุทธิ (รับ−จ่าย)|"+(inc-exp<0?"−":"")+baht(Math.abs(inc-exp))+" ฿")}><div class="k"><span class="ic">${svg(ICON.down,16)}</span> รายจ่าย</div>
+<div class="card stat" ${regList("bdExp","รายจ่าย · ตามช่วงที่เลือก",tx.filter(x=>x.kind!=="income").sort((a,b)=>(b.date||"")<(a.date||"")?-1:1).map(dlTx))}${tipAttr("รายจ่าย · "+(scope==="year"?"ทั้งปี":scope==="month"?MTHFULL[m]:"สัปดาห์นี้"),tx.filter(x=>x.kind!=="income").length+" รายการ · รวม "+baht(exp)+" ฿",tipList(tx.filter(x=>x.kind!=="income").sort((a,b)=>(+b.amount||0)-(+a.amount||0)),x=>(x.note||glLabel(x.gl))+" · "+baht(x.amount)+" ฿",6),"สุทธิ (รับ−จ่าย)|"+(inc-exp<0?"−":"")+baht(Math.abs(inc-exp))+" ฿")}><div class="k"><span class="ic">${svg(ICON.down,16)}</span> รายจ่าย</div>
 <div class="v">${baht(exp)}</div><div class="d">สุทธิ ${baht(inc-exp)} ฿</div></div>
 <div class="card span2"><h2>รายรับ – รายจ่ายรายเดือน <small>ปี ${y+543}</small></h2>
 ${dualBars(monthsInc,monthsExp,MTH,new Date().getMonth(),"รายรับ","รายจ่าย","var(--ok)","var(--accent-2)",incTip,"สุทธิ")}
@@ -568,12 +568,12 @@ return `<div class="head"><div><h1>รายงานผู้บริหาร
 <div class="toolbar noprint">${yearSel("yrSelB")}</div>
 <div class="printhead">LeKise Group · HR — รายงานผู้บริหาร ปี ${y+543} · ข้อมูล ณ ${today.getDate()} ${MTHFULL[today.getMonth()]} ${today.getFullYear()+543}</div>
 <div class="dash">
-<div class="card hero span2"${tipAttr("ความคืบหน้างานปี "+(y+543)+" · "+pct+"%","เสร็จสิ้น|"+D.done+" งาน","ยังไม่เสร็จ|"+(D.A.length-D.done)+" งาน","เลยกำหนดแล้ว|"+D.late.length+" งาน",tipList(D.late,t=>t.title,4),"คิดจากงานเสร็จ ÷ งานทั้งปี ไม่รวมยกเลิก/ไอเดีย")}><div class="lab">ความคืบหน้างานปี ${y+543}</div><div class="big">${pct}%</div>
+<div class="card hero span2" ${jump("all")}${tipAttr("ความคืบหน้างานปี "+(y+543)+" · "+pct+"%","เสร็จสิ้น|"+D.done+" งาน","ยังไม่เสร็จ|"+(D.A.length-D.done)+" งาน","เลยกำหนดแล้ว|"+D.late.length+" งาน",tipList(D.late,t=>t.title,4),"คิดจากงานเสร็จ ÷ งานทั้งปี ไม่รวมยกเลิก/ไอเดีย")}><div class="lab">ความคืบหน้างานปี ${y+543}</div><div class="big">${pct}%</div>
 <div class="meta"><span>เสร็จ ${D.done} งาน</span><span>เหลือ ${D.A.length-D.done} งาน</span><span>เลยกำหนด ${D.late.length}</span></div>
 <div class="prog"><i style="width:${pct}%"></i></div></div>
-<div class="card stat"${tipAttr("งบใช้ไป ปี "+(y+543)+" · "+(D.B?bp+"%":"—"),"งบตั้งไว้|"+baht(D.B)+" ฿","ใช้จริง|"+baht(D.Ac)+" ฿",(D.B-D.Ac>=0?"คงเหลือ|":"เกินงบ|")+baht(Math.abs(D.B-D.Ac))+" ฿","หมวด GL ที่มีงบ/ใช้จริง|"+D.gl.length,D.alerts&&D.alerts.over.length?"เกินงบ "+D.alerts.over.length+" หมวด":"")}><div class="k"><span class="ic">${svg(ICON.budget,16)}</span> งบใช้ไป</div>
+<div class="card stat" ${jump("budget")}${tipAttr("งบใช้ไป ปี "+(y+543)+" · "+(D.B?bp+"%":"—"),"งบตั้งไว้|"+baht(D.B)+" ฿","ใช้จริง|"+baht(D.Ac)+" ฿",(D.B-D.Ac>=0?"คงเหลือ|":"เกินงบ|")+baht(Math.abs(D.B-D.Ac))+" ฿","หมวด GL ที่มีงบ/ใช้จริง|"+D.gl.length,D.alerts&&D.alerts.over.length?"เกินงบ "+D.alerts.over.length+" หมวด":"")}><div class="k"><span class="ic">${svg(ICON.budget,16)}</span> งบใช้ไป</div>
 <div class="v"${bp>=100?' style="color:var(--over)"':""}>${D.B?bp+"%":"—"}</div><div class="d">${baht(D.Ac)} จาก ${baht(D.B)} ฿</div></div>
-<div class="card stat"${tipAttr("อบรมปี "+(y+543),"รุ่นทั้งหมด|"+D.trainN.n,"จัดแล้ว (เสร็จสิ้น)|"+D.trainN.done+" รุ่น","ผู้เข้าอบรมรวม|"+baht(D.trainN.pax)+" คน","ชั่วโมงอบรมรวม (ชม.×คน)|"+baht(D.trainN.hrs),"ค่าใช้จ่าย (ใช้จริง หรืองบถ้ายังไม่มี)|"+baht(D.trainN.cost)+" ฿")}><div class="k"><span class="ic">${svg(ICON.train,16)}</span> อบรมปีนี้</div>
+<div class="card stat" ${jump("train")}${tipAttr("อบรมปี "+(y+543),"รุ่นทั้งหมด|"+D.trainN.n,"จัดแล้ว (เสร็จสิ้น)|"+D.trainN.done+" รุ่น","ผู้เข้าอบรมรวม|"+baht(D.trainN.pax)+" คน","ชั่วโมงอบรมรวม (ชม.×คน)|"+baht(D.trainN.hrs),"ค่าใช้จ่าย (ใช้จริง หรืองบถ้ายังไม่มี)|"+baht(D.trainN.cost)+" ฿")}><div class="k"><span class="ic">${svg(ICON.train,16)}</span> อบรมปีนี้</div>
 <div class="v">${D.trainN.n}</div><div class="d">จัดแล้ว ${D.trainN.done} รุ่น · ${baht(D.trainN.pax)} คน</div></div>
 <div class="card span4"><h2>ประเด็นสำคัญ <small>สรุปให้อัตโนมัติจากข้อมูล ณ วันนี้</small></h2>
 <div class="exlist">${H.map(h=>`<div class="exrow ${h.c}"><i></i><span>${h.t}</span></div>`).join("")}</div></div>

@@ -1,4 +1,4 @@
-const APP_VERSION="14.14.66"; const APP_DATE="17 พ.ย. 2026";
+const APP_VERSION="15.1.0"; const APP_DATE="9 ธ.ค. 2026";
 const MTH=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
 const MTHFULL=["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
 const DOW=["อา","จ","อ","พ","พฤ","ศ","ส"];
@@ -37,11 +37,32 @@ const legalDue=L=>{ if(!L)return null;
 if(L.expires)return new Date(L.expires);
 if(L.issued&&+L.cycle)return addMonths(L.issued,+L.cycle);
 return null; };
+// v14.14.85: แจ้งเตือนล่วงหน้าต่อรายการ (rmd วัน · ไม่ระบุ = 90 · 0 = ไม่ต้องเตือนล่วงหน้า)
+// v14.14.86: ระบายสี 40 แบบใหม่ไม่ซ้ำกัน (สัตว์/ทะเล/ดอกไม้/วิว/ของใช้/ลวดลาย) + “ภาพของฉัน” อัปโหลดภาพระบายสีเอง แปลงเป็นลายเส้นอัตโนมัติ
+// v14.14.87: คลังแยกตามโฟลเดอร์ — บันทึกในคลังยังอยู่ในโฟลเดอร์เดิม · ชิปโฟลเดอร์แสดงจำนวนในคลัง 🏯 · ปุ่ม “คลังของโฟลเดอร์นี้”
+// v14.14.88: ทดสอบแบบผู้ใช้ → ปุ่มลอยไม่บังบนมือถือ · “เพิ่มงาน/บันทึก” ขึ้นบนสุด · คลังอัตโนมัติ 60 วัน + แจ้งล่วงหน้า 3 วัน + บันทึกประชุมไม่เข้าคลังเอง · ปุ่มเล็กขยายสำหรับนิ้ว · ตัดปุ่มวาดภาพซ้ำ
+// v14.14.89: สมุด/กระดานบน iPad — ส่วนหัวล็อกไม่เลื่อน เลื่อนได้เฉพาะพื้นที่เขียน (ทั้งแนวตั้ง/แนวนอน) · บันทึก & ไอเดีย เรียงตามเวลาแก้ไข/สร้างล่าสุด (มีเวลา ชม:นาที บนการ์ด)
+// v14.14.90: หน้าระบายสี/ฝึกวาด มีแถบ “ระบายสี” เห็นชัด (ถังสี · ปากกา · ไฮไลต์ · ยางลบ · เลื่อน + 24 สี) · เปิดหน้าระบายสีเลือกถังสีให้อัตโนมัติ · ถังสีในแถบหลักมีแถบสีแล้ว
+// v14.14.91: เลือกหลายรายการ → ลบ (ไปถังขยะ ยืนยันก่อน) · เก็บเข้าคลัง · ล้างที่เลือก
+// v14.14.92: สีกระดาษ “เลือกสีเอง” บน iPad ไม่เปลี่ยน → แก้ (ผูกช่องสีโดยตรง + เปลี่ยนสดขณะเลือก)
+// v14.14.93: แถบระบายสีย่อเล็ก (แถวเดียว 14 สี) + โหมดวาดภาพซ่อนเครื่องมือทำงาน · Apple Pencil ที่ถูกส่งมาเป็น touch ยังวาดได้ · แถบล็อกไม่ยุ่งกับปากกา
+// v14.14.94: ปักหมุดสีประจำบนแถบเครื่องมือ (ปากกา/ไฮไลต์แยกกัน · ซิงก์ทุกเครื่อง)
+// v14.14.95: วงสีล่าสุด (ซ้ายสุดของแถบสี แตะเพื่อสลับกลับ) · เมนูสีไม่ถูกแถบ “เปลี่ยนสีที่เลือก” บัง · แถบเปลี่ยนสีที่เลือกใช้สีประจำ
+// v14.14.96: หมุนหน้า/กระดานด้วยสองนิ้ว (มุมมอง) · ตั้งตรงอัตโนมัติเมื่อใกล้ 0/90° · ปุ่ม ⟲ ตั้งตรง
+// v14.14.97: ไล่สี (Gradient) — ปากกา/ไฮไลต์/ถังสี/เปลี่ยนสีที่เลือก · สีที่ 2 หรือ 8 ชุดสำเร็จรูป · ทิศถังสี 4 แบบ
+// v14.14.98: ไล่สีเอง — เลือกสีทีละจุดจากวงล้อ 2–6 จุด · กลับด้าน · บันทึกเป็น “ชุดของฉัน” (ซิงก์ทุกเครื่อง) · ลบได้
+// v14.14.99: ถังสี + นิ้ว — แตะ = เติม · ลาก = เลื่อน · สองนิ้ว = ซูม/หมุน (เดิมแตะนิ้วแรกก็เติมทันที ซูมไม่ได้)
+const lgRmd=L=>L&&L.rmd!=null&&L.rmd!==""&&!isNaN(+L.rmd)?Math.max(0,Math.min(365,+L.rmd)):90;
+// v14.14.100: บันทึกที่ปักหมุดไม่เข้าคลังเด็ดขาด · ดึงที่ค้างอยู่ในคลังกลับอัตโนมัติ · ปักหมุดตัวในคลัง = ออกจากคลัง
+// v14.14.101: คลังเข้าใจง่ายขึ้น — ปุ่ม ⓘ อธิบาย+ตั้งค่า · ป้าย ⏳ เข้าคลังใน X วัน · ร่างของบันทึกที่ถูกลบไม่ค้างแจ้งเตือน
+// v15.0.0: ขึ้นเลขรุ่นหลัก 15 (รวมทุกอย่างถึง 14.14.101) · ต่อไป: แก้บั๊ก = 15.0.x · ฟีเจอร์ใหม่ = 15.x.0
+// v15.1.0: เขียนบันทึก — ย่อหน้า/หลายบรรทัดกด ☑ ช่องติ๊ก = แปลงเป็นช่องติ๊ก · ย่อหน้าใต้ช่องติ๊ก = ช่องติ๊กย่อย
+const lgMiles=L=>{ const r=lgRmd(L); return [...new Set([r,30,14,7,3,1,0])].filter(m=>m<=r).sort((a,b)=>b-a); };
 const legalState=L=>{
 const d=legalDue(L), miss=!L.person;
 if(d){ const n=daysTo(d);
 if(n<0)return {k:"late",t:"เกินกำหนด "+(-n)+" วัน",c:"s-over"};
-if(n<=90)return {k:"soon",t:"อีก "+n+" วัน"+(miss?" · ยังไม่มีผู้รับผิดชอบ":""),c:"s-run"};
+if(n<=lgRmd(L))return {k:"soon",t:"อีก "+n+" วัน"+(miss?" · ยังไม่มีผู้รับผิดชอบ":""),c:"s-run"};
 if(miss)return {k:"noperson",t:"ยังไม่มีผู้รับผิดชอบ",c:"s-wait"};
 return {k:"ok",t:"อีก "+n+" วัน",c:"s-done"}; }
 if(miss)return {k:"noperson",t:"ยังไม่มีผู้รับผิดชอบ",c:"s-wait"};
@@ -500,7 +521,7 @@ const CFG_BAKED={url:"https://bakdblnqllcoltbgbwpe.supabase.co",key:"eyJhbGciOiJ
 let cfg=CFG_BAKED.url?CFG_BAKED:(()=>{try{return JSON.parse(localStorage.getItem("sw-cfg")||"null")||{url:"",key:""}}catch(e){return{url:"",key:""}}})();
 let SB=null, uid=null;
 let hrdata={manpower:{},certified:{},dsd:{},subsidy:{pct:70,rate:200}};
-let legal=[], idx=[], notes=[], secs=[], secEx=[], secPin=null, NT_DAYS=20, RMC={ap:1,lead:30,title:0,kpi:1,kday:25};
+let legal=[], idx=[], notes=[], secs=[], secEx=[], secPin=null, NT_DAYS=60, RMC={ap:1,lead:30,title:0,kpi:1,kday:25};
 const TRASH={items:[],ledger:[],legal:[],index:[],note:[]};
 const TRASH_DAYS=30;
 const cache={items:new Map(),ledger:new Map(),legal:new Map(),index:new Map(),note:new Map(),sec:new Map(),meta:new Map()};
@@ -513,8 +534,14 @@ listeners[coll].forEach(cb=>cb({docs,size:docs.length,empty:!docs.length,docChan
 const emitMeta=id=>{(listeners.meta.get(id)||[]).forEach(cb=>cb(snapDoc(id,cache.meta.get(id))));};
 const uuid=()=>crypto.randomUUID?crypto.randomUUID():"id"+Date.now()+Math.random().toString(36).slice(2);
 let lastErr=null;
+function ntStamp(coll,data,prev){
+if(coll!=="note"||!data)return; if(data.pin===true&&data.arch===true)data.arch=false;   // v14.14.100: ปักหมุด = ไม่อยู่ในคลัง
+{ const now=new Date().toISOString(), sig=o=>o?JSON.stringify(["title","body","updated","pages","kind","tag","files","color"].map(k=>o[k]===undefined?null:o[k])):"";   // v14.14.89: เวลาแก้ไข/สร้างล่าสุด (mt) — นับเฉพาะเนื้อหาเปลี่ยน ไม่นับการเปิดอ่าน/ปักหมุด/ย้ายโฟลเดอร์
+ if(!prev){ data.ct=data.ct||now; data.mt=data.mt||now; } else { if(prev.ct&&!data.ct)data.ct=prev.ct; if(sig(prev)!==sig(data))data.mt=now; else if(prev.mt&&!data.mt)data.mt=prev.mt; } }
+}
 async function up(coll,id,data){
 const prev=cache[coll].get(id);
+ntStamp(coll,data,prev);
 cache[coll].set(id,data); coll==="meta"?emitMeta(id):emit(coll);
 const {error}=await SB.from("rows").upsert({id,uid,kind:coll,data,updated_at:new Date().toISOString()});
 if(error){

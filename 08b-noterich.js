@@ -76,19 +76,31 @@ document.execCommand("styleWithCSS",false,false); neSave(); neState();
 }
 function neClearColor(prop){
 const s=getSelection(); if(!s.rangeCount)return; const r=s.getRangeAt(0);
-NE().querySelectorAll("span[style]").forEach(sp=>{ if(!r.intersectsNode(sp))return;
+NE().querySelectorAll("span[style],b[style],strong[style],i[style],em[style],u[style],s[style],a[style],font").forEach(sp=>{ if(!r.intersectsNode(sp))return; if(sp.tagName==="FONT"){ if(prop==="color")sp.removeAttribute("color"); if(!sp.getAttribute("style")&&!sp.getAttribute("color")){ while(sp.firstChild)sp.parentNode.insertBefore(sp.firstChild,sp); sp.remove(); } return; }
  const hadBg=!!sp.style.backgroundColor; sp.style[prop]=""; if(prop==="backgroundColor"&&hadBg)sp.style.color="";
- if(!sp.getAttribute("style")){ sp.removeAttribute("style"); if(!sp.className){ while(sp.firstChild)sp.parentNode.insertBefore(sp.firstChild,sp); sp.remove(); } } });
+ if(!sp.getAttribute("style")){ sp.removeAttribute("style"); if(sp.tagName==="SPAN"&&!sp.className){ while(sp.firstChild)sp.parentNode.insertBefore(sp.firstChild,sp); sp.remove(); } } });
 }
 
 // ---------- ช่องติ๊ก (To-do) ----------
 function neCheck(){
 NE().focus(); let li=neLi();
+{ const bl=neBlocks(); if(bl.length){ neBlocksToCk(bl); neState(); return; }   // v15.1.0: ย่อหน้า/หลายบรรทัด → ช่องติ๊ก (ย่อหน้าใต้ช่องติ๊ก = ช่องติ๊กย่อย)
+  if(!li){ const sel=getSelection(); let n=sel.anchorNode; while(n&&n!==NE()&&!(n.nodeType===1&&/^(P|DIV|H2|H3|BLOCKQUOTE)$/.test(n.tagName)))n=n.parentNode; if(n&&n!==NE()&&!n.closest("li,td,th")&&!n.querySelector("p,div,table,ul,ol")){ neBlocksToCk([n]); neState(); return; } } }
 if(li&&li.parentNode.tagName==="UL"){ const ul=li.parentNode;
  if(ul.classList.contains("ck")){ ul.classList.remove("ck"); ul.querySelectorAll(":scope>li").forEach(l=>l.removeAttribute("data-c")); } else ul.classList.add("ck"); }
 else{ document.execCommand("insertUnorderedList"); li=neLi(); if(li&&li.parentNode.tagName==="UL")li.parentNode.classList.add("ck"); }
 neState();
 }
+// แปลงบล็อกเป็นรายการช่องติ๊ก: ถ้าอยู่ต่อจากรายการช่องติ๊ก → ต่อท้ายรายการนั้น · ย่อหน้า (data-i) = ซ้อนเป็นข้อย่อยใต้ข้อก่อนหน้า · บรรทัดที่ขึ้นใหม่ด้วย Shift+Enter แยกเป็นคนละข้อ
+function neBlocksToCk(bl){
+ const first=bl[0], prev=first.previousElementSibling, anchor=(prev&&prev.tagName==="UL"&&prev.classList.contains("ck"))?prev:null;
+ let root=anchor; if(!root){ root=document.createElement("ul"); root.className="ck"; first.parentNode.insertBefore(root,first); }
+ const base=anchor?0:Math.min(...bl.map(b=>+b.getAttribute("data-i")||0)); let last=null;
+ const target=lvl=>{ let ul=root; for(let d=0;d<lvl;d++){ let li=ul.lastElementChild; if(!li||li.tagName!=="LI"){ li=document.createElement("li"); li.appendChild(document.createElement("br")); ul.appendChild(li); } let sub=[...li.children].find(c=>c.tagName==="UL"); if(!sub){ sub=document.createElement("ul"); sub.className="ck"; li.appendChild(sub); } else sub.classList.add("ck"); ul=sub; } return ul; };
+ bl.forEach(b=>{ const lvl=Math.max(0,(+b.getAttribute("data-i")||0)-base), groups=[[]]; [...b.childNodes].forEach(n=>{ if(n.nodeName==="BR")groups.push([]); else groups[groups.length-1].push(n); });
+  groups.filter((g,i)=>g.some(n=>(n.textContent||"").trim()||n.nodeName==="IMG")||(groups.length===1&&i===0)).forEach(g=>{ const li=document.createElement("li"); g.forEach(n=>li.appendChild(n)); if(!li.childNodes.length)li.appendChild(document.createElement("br")); target(lvl).appendChild(li); last=li; });
+  b.remove(); });
+ if(last){ try{ const r=document.createRange(); r.selectNodeContents(last); r.collapse(false); const sl=getSelection(); sl.removeAllRanges(); sl.addRange(r); }catch(e){} } }
 function neCkHit(e){
 const li=e.target.closest&&e.target.closest("li"); if(!li||e.target!==li)return null;
 const ul=li.parentNode; if(!ul||!ul.classList||!ul.classList.contains("ck"))return null;
@@ -341,3 +353,6 @@ el("nvb").addEventListener("click",e=>{ const h=ntFoldHit(e,el("nvb")); if(h)ntF
 function ntFoldBar(){ let b=el("nvfold"); if(!b){ b=document.createElement("div"); b.id="nvfold"; b.className="nvfold"; el("nvb").parentNode.insertBefore(b,el("nvb")); b.onclick=e=>{ const x=e.target.closest("button"); if(!x)return; ntFoldAll(el("nvb")); ntFoldBar(); }; }
  const hs=el("nvb").querySelectorAll(":scope>h2,:scope>h3"); b.hidden=hs.length<2; const any=[...hs].some(h=>h.getAttribute("data-fold")!=="1"); b.innerHTML=`<button type="button">${any?"▾ พับทุกหัวข้อ":"▸ ขยายทุกหัวข้อ"}</button><small>แตะลูกศรหน้าหัวข้อเพื่อพับ/ขยายเฉพาะส่วน</small>`; }
 el("ntool").addEventListener("click",e=>{ const b=e.target.closest('[data-ne="fold"]'); if(!b)return; const any=ntFoldAll(NE()); b.textContent=any?"▸ ขยายทุกหัวข้อ":"▾ พับทุกหัวข้อ"; });
+// v15.1.0: ช่องติ๊กที่มีข้อย่อย ต้องยังเห็นกล่องติ๊กของข้อหลัก (CSS เดิมซ่อนเมื่อ li มีแค่ <ul> เป็นลูก เพราะนับข้อความไม่ได้)
+function ntCkMark(root){ if(!root)return; root.querySelectorAll("ul.ck>li").forEach(li=>{ const t=[...li.childNodes].some(n=>(n.nodeType===3&&n.textContent.trim())||(n.nodeType===1&&n.tagName!=="UL"&&n.tagName!=="OL"&&n.tagName!=="BR")); if(li.classList.contains("ckp")!==t)li.classList.toggle("ckp",t); }); }
+(function(){ const roots=[()=>el("nvb"),()=>typeof NE==="function"?NE():null]; roots.forEach(g=>{ const r=g(); if(!r)return; let q=0; new MutationObserver(()=>{ if(q)return; q=1; requestAnimationFrame(()=>{ q=0; ntCkMark(r); }); }).observe(r,{childList:true,subtree:true,characterData:true}); ntCkMark(r); }); })();

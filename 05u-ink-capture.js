@@ -7,7 +7,7 @@ inkToolbar=function(){
  const box=el("ink-colors"); if(!box)return;
  if(ink.sel&&["lasso","move"].includes(ink.tool)){
   const pick=(ink.sel.idx.size===1?[...ink.sel.idx].map(i=>inkPage().strokes[i]):[]).map(s=>s&&s.c)[0];
-  box.innerHTML=`<span class="ink-selcl">เปลี่ยนสีที่เลือก</span>`+INK_PEN.map(c=>`<button type="button" class="ink-c${pick&&pick.toLowerCase()===c?" on":""}" data-selcol="${c}" style="background:${c}" aria-label="เปลี่ยนเป็นสี ${c}"></button>`).join("")+`<button type="button" class="ink-c ink-cmore" data-selmore="1" title="สีเพิ่มเติม" aria-label="สีเพิ่มเติม">＋</button>`;
+  box.innerHTML=`<span class="ink-selcl">เปลี่ยนสีที่เลือก</span>`+(typeof inkFavList==="function"?inkFavList("pen"):INK_PEN).map(c=>`<button type="button" class="ink-c${pick&&pick.toLowerCase()===c.toLowerCase()?" on":""}" data-selcol="${c}" style="background:${c}" aria-label="เปลี่ยนเป็นสี ${c}"></button>`).join("")+`<button type="button" class="ink-c ink-cmore" data-selmore="1" title="สีเพิ่มเติม" aria-label="สีเพิ่มเติม">＋</button>`;
  }
 };
 function inkSelRecolor(c){ if(!ink.sel||!/^#[0-9a-fA-F]{6}$/.test(c))return; inkSelApply(s=>(s&&s.c&&s.t!=="i")?{...s,c}:s); }

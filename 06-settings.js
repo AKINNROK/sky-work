@@ -11,7 +11,7 @@ await pushHere(); if(view==="set")render(); }
 function pushPlanBuild(){
 const L=[];
 items.filter(t=>!isSysRow(t)&&isOpenStatus(t.status)).forEach(t=>{ const d=dueDate(t); if(!d)return; const n=daysTo(d); if(n<-60||n>14)return; L.push({d:isoOf(d),t:String(t.title||"").slice(0,60),lw:isLawItem(t)?1:0}); });
-legal.forEach(g=>{ const d=legalDue(g); if(!d)return; const n=daysTo(d); if(n<-60||n>14)return; L.push({d:isoOf(d),t:String(g.title||"").slice(0,60),lw:1}); });
+legal.forEach(g=>{ const d=legalDue(g); if(!d)return; const n=daysTo(d), r=lgRmd(g); if(n<-60||n>Math.max(14,r))return; const T=isoOf(new Date()), ra=lgMiles(g).map(m=>isoOf(new Date(d.getTime()-m*864e5))).filter(x=>x>=T); L.push({d:isoOf(d),t:String(g.title||"").slice(0,60),lw:1,ra}); });
 L.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0); return L.slice(0,80);
 }
 let pushLast="", pushT=null;

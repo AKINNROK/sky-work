@@ -22,6 +22,7 @@ function wqPaint(){ let b=el("offb"); if(!b){ b=document.createElement("div"); b
 // เขียนข้อมูลผ่าน up()/del() เดิม + คิวออฟไลน์
 async function up(coll,id,data){
  const prev=cache[coll].get(id);
+ ntStamp(coll,data,prev);   // v14.14.89: เวลาแก้ไขล่าสุดของบันทึก
  cache[coll].set(id,data); coll==="meta"?emitMeta(id):emit(coll);
  let error=null; try{ const r=await SB.from("rows").upsert({id,uid,kind:coll,data,updated_at:new Date().toISOString()}); error=r.error; }catch(e){ error=e; }
  if(error){

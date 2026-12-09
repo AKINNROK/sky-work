@@ -10,8 +10,10 @@ function fldPath(id){ const a=[], seen=new Set(); let f=folderOf(id); while(f&&!
 const fldDepth=id=>Math.max(0,fldPath(id).length-1);
 const folderName=key=>{ const a=fldPath(key); return a.length?a.map(f=>f.name).join(" › "):"(ไม่พบโฟลเดอร์)"; };
 function fldDesc(id){ const out=[id]; const walk=p=>fldKids(p).forEach(k=>{ if(!out.includes(k.id)){ out.push(k.id); walk(k.id); } }); walk(id); return out; }
-const fldCount=key=>{ if(key==="__none")return notes.filter(n=>!n.folder||!folderOf(n.folder)).length; const ids=new Set(fldDesc(key)); return notes.filter(n=>ids.has(n.folder)).length; };
-const fldDirect=key=>notes.filter(n=>n.folder===key).length;
+// v14.14.80: นับเฉพาะบันทึกที่แสดงอยู่ (ไม่รวมที่เก็บเข้าคลัง · ถ้าอยู่ในคลัง นับเฉพาะในคลัง) — ให้ตัวเลขตรงกับการ์ดที่เห็น
+const fldPool=()=>notes.filter(n=>!!(typeof ntArch==="function"&&ntArch(n))===!!R.noteArch);
+const fldCount=key=>{ const P=fldPool(); if(key==="__none")return P.filter(n=>!n.folder||!folderOf(n.folder)).length; const ids=new Set(fldDesc(key)); return P.filter(n=>ids.has(n.folder)).length; };
+const fldDirect=key=>fldPool().filter(n=>n.folder===key).length;
 async function fldSave(list){ noteFolders=list; await saveMeta("nfolders",noteFolders); }
 function askText(msg,def="",yes="ตกลง"){
 el("cmsg").innerHTML=msg+`<div style="margin-top:14px"><input id="ctext" maxlength="60" value="${esc(def)}" style="width:100%;background:var(--paper);border:0;border-radius:var(--r-xs);padding:12px 14px;font-size:15px"></div>`;

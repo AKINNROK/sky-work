@@ -38,11 +38,13 @@ function drBar(){ const c=DR.cur; if(!c)return; const d=el(c.id); let b=d.queryS
    b.querySelector(".dr-rs").hidden=true; b.classList.remove("has"); drStore(); }); }
  return b; }
 function drArm(id){ const d=el(id); if(!d||!d.open)return; const F=DRF[id]; if(!F)return;
- DR.cur={id,key:F.key(),base:JSON.stringify(drSnap(id)),last:"",saving:false}; const b=drBar(); b.querySelector(".dr-st").textContent="💾 ร่างอัตโนมัติเปิดอยู่"; b.querySelector(".dr-rs").hidden=true; b.classList.remove("has");
+ DR.cur={id,key:F.key(),base:JSON.stringify(drSnap(id)),last:"",saving:false,touched:false}; const b=drBar(); b.querySelector(".dr-st").textContent="💾 ร่างอัตโนมัติเปิดอยู่"; b.querySelector(".dr-rs").hidden=true; b.classList.remove("has");
  const dr=drLS.get(DR.cur.key); if(dr&&dr.snap&&JSON.stringify(dr.snap)!==DR.cur.base){ b.querySelector(".dr-tx").textContent="พบร่าง"+F.label+"ที่ยังไม่ได้บันทึก ("+drHM(dr.at)+") "; b.querySelector(".dr-rs").hidden=false; b.classList.add("has"); }
  else if(dr)drLS.del(DR.cur.key); }
-function drDirty(){ const c=DR.cur; if(!c||!el(c.id).open)return false; return JSON.stringify(drSnap(c.id))!==c.base; }
-function drStore(){ const c=DR.cur; if(!c||c.saving||!el(c.id).open)return; const s=JSON.stringify(drSnap(c.id)); if(s===c.last)return; c.last=s;
+function drDirty(){ const c=DR.cur; if(!c||!el(c.id).open||!c.touched)return false; return JSON.stringify(drSnap(c.id))!==c.base; }
+function drStore(){ const c=DR.cur; if(!c||c.saving||!el(c.id).open)return; const s=JSON.stringify(drSnap(c.id));
+ if(!c.touched){ c.base=s; c.last=s; return; }   // v14.14.83: แค่เปิดดู (ยังไม่ได้แก้) → ไม่เก็บร่าง · ระบบปรับหน้าตาเอง (โหลดรูป/ฟอนต์) ไม่นับเป็นการแก้
+ if(s===c.last)return; c.last=s;
  const b=el(c.id).querySelector(".dr-bar");
  if(s===c.base){ if(!(b&&b.classList.contains("has")))drLS.del(c.key); return; }
  if(b&&b.classList.contains("has"))return;           // ยังไม่ตอบแถบกู้คืน: อย่าเขียนทับร่างเดิม
@@ -50,6 +52,10 @@ function drStore(){ const c=DR.cur; if(!c||c.saving||!el(c.id).open)return; cons
  if(b)b.querySelector(".dr-st").textContent=ok?"💾 เก็บร่างอัตโนมัติแล้ว "+new Date().toTimeString().slice(0,5):"⚠ ร่างใหญ่เกินเก็บอัตโนมัติ — กดบันทึกเอง"; }
 function drLater(){ clearTimeout(DR.t); DR.t=setTimeout(drStore,700); }
 Object.keys(DRF).forEach(id=>{ const d=el(id); if(!d)return; const F=DRF[id];
+ const touch=e=>{ if(e&&e.isTrusted===false)return; if(DR.cur&&DR.cur.id===id)DR.cur.touched=true; };
+ ["input","change","paste","drop","cut"].forEach(t=>d.addEventListener(t,touch,true));
+ d.addEventListener("keydown",e=>{ if(e.key&&(e.key.length===1||["Backspace","Delete","Enter","Tab"].includes(e.key))&&e.target.closest&&e.target.closest("input,textarea,[contenteditable]"))touch(e); },true);
+ d.addEventListener("click",e=>{ if(e.isTrusted&&e.target.closest&&e.target.closest(".ntool button,.ntool select,.nepop button,#n-body li,#n-colors *,[data-lfrm],.flag input,.dr-bar [data-dr=\"restore\"]"))touch(e); },true);
  d.addEventListener("input",drLater); d.addEventListener("change",drLater);
  d.addEventListener("click",e=>{ if(!DR.cur||DR.cur.id!==id)return;
   if(e.target.closest("#"+F.save)){ DR.cur.saving=true; DR.lastSaved={id,key:DR.cur.key,snap:drSnap(id),at:Date.now()}; setTimeout(()=>{ if(DR.cur&&el(id).open)DR.cur.saving=false; },500); }
@@ -59,8 +65,15 @@ Object.keys(DRF).forEach(id=>{ const d=el(id); if(!d)return; const F=DRF[id];
   if(c.saving&&!(DR.lastSaved&&DR.lastSaved.failed))drLS.del(c.key); else if(c.last&&c.last!==c.base){ /* เก็บร่างไว้ */ }
   const b=d.querySelector(".dr-bar"); if(b)b.remove(); DR.cur=null; }); });
 async function drAskClose(id){ const c=DR.cur; drStore();
- const yes=await ask("<b>ยังไม่ได้กดบันทึก</b><div style=\"font-size:13px;margin-top:8px;line-height:1.7\">ปิดตอนนี้ได้ — ระบบเก็บสิ่งที่กรอกไว้เป็นร่างให้ (14 วัน) เปิดฟอร์มเดิมแล้วกด “กู้คืนร่าง” ได้</div>","ปิด (เก็บร่างไว้)");
- if(!yes||!DR.cur||DR.cur.id!==id)return; DR.cur.ok=true; setFoot("เก็บร่างไว้ให้แล้ว — เปิดฟอร์มเดิมแล้วกด “กู้คืนร่าง”"); el(id).close(); }
+ // v14.14.68: 3 ทาง — กลับไปแก้ต่อ · ปิดและทิ้ง (ไม่เก็บร่าง) · ปิดและเก็บร่าง
+ const p=ask("<b>ยังไม่ได้กดบันทึก</b><div style=\"font-size:13px;margin-top:8px;line-height:1.7\">• <b>ปิด · ทิ้งร่าง</b> — ไม่ต้องการสิ่งที่พิมพ์ไว้ ปิดแล้วหายเลย<br>• <b>ปิด · เก็บร่างไว้</b> — ระบบเก็บไว้ให้ 14 วัน เปิดฟอร์มเดิมแล้วกด “กู้คืนร่าง”</div>","ปิด · เก็บร่างไว้");
+ const yes0=el("cyes"), no0=el("cno"), cls0=yes0.className; yes0.className="btn"; no0.textContent="กลับไปแก้ต่อ";
+ const x=document.createElement("button"); x.type="button"; x.id="cdisc"; x.className="btn ghost"; x.style.color="var(--over)"; x.textContent="ปิด · ทิ้งร่าง";
+ x.onclick=()=>{ el("cdlg").close(); if(cResolve)cResolve("discard"); }; yes0.parentNode.insertBefore(x,yes0);
+ let r; try{ r=await p; }finally{ x.remove(); yes0.className=cls0; }
+ if(!r||!DR.cur||DR.cur.id!==id)return;
+ if(r==="discard"){ clearTimeout(DR.t); DR.cur.ok=true; DR.cur.saving=true; DR.lastSaved=null; drLS.del(DR.cur.key); setFoot("ปิดแล้ว — ไม่ได้เก็บร่างไว้"); el(id).close(); return; }
+ DR.cur.ok=true; setFoot("เก็บร่างไว้ให้แล้ว — เปิดฟอร์มเดิมแล้วกด “กู้คืนร่าง”"); el(id).close(); }
 { const _sm=HTMLDialogElement.prototype.showModal; HTMLDialogElement.prototype.showModal=function(){ const r=_sm.apply(this,arguments); if(DRF[this.id]){ const id=this.id; setTimeout(()=>drArm(id),180); } return r; }; }
 // บันทึกไม่สำเร็จหลังปิดฟอร์ม → เก็บร่างคืน (explainErr ถูกเรียกในทุกที่ที่บันทึกล้มเหลว)
 { const _ee=explainErr; explainErr=function(){ try{ const l=DR.lastSaved; if(l&&Date.now()-l.at<8000){ drLS.set(l.key,{at:new Date().toISOString(),label:DRF[l.id].label,snap:l.snap}); l.failed=true; setTimeout(()=>setFoot("บันทึกไม่สำเร็จ — เก็บร่างไว้ให้แล้ว เปิดฟอร์มเดิมแล้วกด “กู้คืนร่าง”"),50); } }catch(e){} return _ee.apply(this,arguments); }; }
