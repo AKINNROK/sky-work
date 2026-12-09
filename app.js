@@ -44,7 +44,7 @@ document.addEventListener("focusout",()=>tipHide());
 document.addEventListener("touchstart",e=>{ _touchAt=Date.now(); const t=e.target.closest&&e.target.closest("[data-tip]"); if(t){ const p=e.touches[0]; if(_tipFor===t){tipHide();} else tipShow(t,p.clientX,p.clientY); } else tipHide(); },{passive:true});
 window.addEventListener("scroll",tipHide,{passive:true});
 document.addEventListener("keydown",e=>{ if(e.key==="Escape")tipHide(); });
-const APP_VERSION="14.14.98"; const APP_DATE="8 ธ.ค. 2026";
+const APP_VERSION="15.0.0"; const APP_DATE="9 ธ.ค. 2026";
 const MTH=["ม.ค.","ก.พ.","มี.ค.","เม.ย.","พ.ค.","มิ.ย.","ก.ค.","ส.ค.","ก.ย.","ต.ค.","พ.ย.","ธ.ค."];
 const MTHFULL=["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
 const DOW=["อา","จ","อ","พ","พฤ","ศ","ส"];
@@ -97,7 +97,11 @@ return null; };
 // v14.14.96: หมุนหน้า/กระดานด้วยสองนิ้ว (มุมมอง) · ตั้งตรงอัตโนมัติเมื่อใกล้ 0/90° · ปุ่ม ⟲ ตั้งตรง
 // v14.14.97: ไล่สี (Gradient) — ปากกา/ไฮไลต์/ถังสี/เปลี่ยนสีที่เลือก · สีที่ 2 หรือ 8 ชุดสำเร็จรูป · ทิศถังสี 4 แบบ
 // v14.14.98: ไล่สีเอง — เลือกสีทีละจุดจากวงล้อ 2–6 จุด · กลับด้าน · บันทึกเป็น “ชุดของฉัน” (ซิงก์ทุกเครื่อง) · ลบได้
+// v14.14.99: ถังสี + นิ้ว — แตะ = เติม · ลาก = เลื่อน · สองนิ้ว = ซูม/หมุน (เดิมแตะนิ้วแรกก็เติมทันที ซูมไม่ได้)
 const lgRmd=L=>L&&L.rmd!=null&&L.rmd!==""&&!isNaN(+L.rmd)?Math.max(0,Math.min(365,+L.rmd)):90;
+// v14.14.100: บันทึกที่ปักหมุดไม่เข้าคลังเด็ดขาด · ดึงที่ค้างอยู่ในคลังกลับอัตโนมัติ · ปักหมุดตัวในคลัง = ออกจากคลัง
+// v14.14.101: คลังเข้าใจง่ายขึ้น — ปุ่ม ⓘ อธิบาย+ตั้งค่า · ป้าย ⏳ เข้าคลังใน X วัน · ร่างของบันทึกที่ถูกลบไม่ค้างแจ้งเตือน
+// v15.0.0: ขึ้นเลขรุ่นหลัก 15 (รวมทุกอย่างถึง 14.14.101) · ต่อไป: แก้บั๊ก = 15.0.x · ฟีเจอร์ใหม่ = 15.x.0
 const lgMiles=L=>{ const r=lgRmd(L); return [...new Set([r,30,14,7,3,1,0])].filter(m=>m<=r).sort((a,b)=>b-a); };
 const legalState=L=>{
 const d=legalDue(L), miss=!L.person;
@@ -576,7 +580,8 @@ const emitMeta=id=>{(listeners.meta.get(id)||[]).forEach(cb=>cb(snapDoc(id,cache
 const uuid=()=>crypto.randomUUID?crypto.randomUUID():"id"+Date.now()+Math.random().toString(36).slice(2);
 let lastErr=null;
 function ntStamp(coll,data,prev){
-if(coll!=="note"||!data)return;{ const now=new Date().toISOString(), sig=o=>o?JSON.stringify(["title","body","updated","pages","kind","tag","files","color"].map(k=>o[k]===undefined?null:o[k])):"";   // v14.14.89: เวลาแก้ไข/สร้างล่าสุด (mt) — นับเฉพาะเนื้อหาเปลี่ยน ไม่นับการเปิดอ่าน/ปักหมุด/ย้ายโฟลเดอร์
+if(coll!=="note"||!data)return; if(data.pin===true&&data.arch===true)data.arch=false;   // v14.14.100: ปักหมุด = ไม่อยู่ในคลัง
+{ const now=new Date().toISOString(), sig=o=>o?JSON.stringify(["title","body","updated","pages","kind","tag","files","color"].map(k=>o[k]===undefined?null:o[k])):"";   // v14.14.89: เวลาแก้ไข/สร้างล่าสุด (mt) — นับเฉพาะเนื้อหาเปลี่ยน ไม่นับการเปิดอ่าน/ปักหมุด/ย้ายโฟลเดอร์
  if(!prev){ data.ct=data.ct||now; data.mt=data.mt||now; } else { if(prev.ct&&!data.ct)data.ct=prev.ct; if(sig(prev)!==sig(data))data.mt=now; else if(prev.mt&&!data.mt)data.mt=prev.mt; } }
 }
 async function up(coll,id,data){
@@ -2998,7 +3003,7 @@ try{ el("ink-stage").setPointerCapture(e.pointerId); }catch(er){}
 ink.ptrs.set(e.pointerId,{type:t,x:e.clientX,y:e.clientY});
 const touchCount=[...ink.ptrs.values()].filter(v=>v.type==="touch").length;
 if(touchCount>=2){ ink.drag={mode:"pinch"}; inkOverClear(); inkDrawSel(); ink.pinch=null; return; }       // สองนิ้ว = ซูม/เลื่อน
-const canDraw=ink.tool!=="hand"&&e.button!==1&&(t==="pen"||t==="mouse"||(t==="touch"&&(inkFinger()||(ink.tool==="laser"&&!ink.penSeen))));
+const canDraw=ink.tool!=="hand"&&!(ink.tool==="fill"&&t==="touch")&&e.button!==1&&(t==="pen"||t==="mouse"||(t==="touch"&&(inkFinger()||(ink.tool==="laser"&&!ink.penSeen))));
 if(!canDraw){ ink.drag={mode:"pan",id:e.pointerId,x:e.clientX,y:e.clientY,tx:ink.tx,ty:ink.ty,vx:ink.vx,vy:ink.vy}; return; }
 inkClosePop();
 const [x,y]=(typeof inkGdDown==="function"?inkGdDown(e,inkToPage(e)):inkToPage(e)), pr=t==="pen"?(e.pressure||.5):.5; ink.lastPt=[x,y];
@@ -4460,7 +4465,7 @@ ${noteFolderTag(n)}<span class="ntd">${vault&&idle>0?"ไม่ได้เป�
 ${ntArchBtn(n,vault)}${n.kind===INKKIND?"":`<button class="ntedit" data-ntedit="${n._id}" title="แก้ไข" aria-label="แก้ไข">${svg('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',14)}</button>`}<button class="ntedit ntdel" data-ntdel="${n._id}" title="ลบ" aria-label="ลบ">${svg('<path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/>',14)}</button></span></div>`; }
 function ntVaultBar(n){ const auto=notes.filter(x=>x.arch!==true&&ntArch(x)).length;
  const cf=R.noteFolder||"", fo=cf&&cf!=="__none"&&cf!=="__pin"&&folderOf(cf), lab=fo?"คลังของโฟลเดอร์ “"+esc(fo.name)+"”":cf==="__none"?"คลัง · ยังไม่จัดโฟลเดอร์":"คลังโน้ต (ทุกโฟลเดอร์)", shown=fo||cf==="__none"?fbArchN(cf):n;
- return `<div class="ntvb"><div><b>🏯 ${lab} ${shown} รายการ</b><div class="ph-hint">ระบบไม่ลบเองเด็ดขาด — ยังอยู่ในโฟลเดอร์เดิม · เปิดอ่านได้ ค้นหาได้ · กดปุ่มลูกศรย้อน ↩ เพื่อนำกลับมาใช้ · แก้ไขแล้วบันทึก = กลับเข้ารายการหลักเอง${auto?` · เข้าคลังอัตโนมัติ ${auto} รายการ`:""}</div></div>
+ return `<div class="ntvb"><div><b>🏯 ${lab} ${shown} รายการ</b><div class="ph-hint">ระบบไม่ลบเองเด็ดขาด — ยังอยู่ในโฟลเดอร์เดิม · 📌 บันทึกที่ปักหมุดไม่เข้าคลังเสมอ · เปิดอ่านได้ ค้นหาได้ · กดปุ่มลูกศรย้อน ↩ เพื่อนำกลับมาใช้ · แก้ไขแล้วบันทึก = กลับเข้ารายการหลักเอง${auto?` · เข้าคลังอัตโนมัติ ${auto} รายการ`:""}</div></div>
 <label class="ntva">เก็บเข้าคลังอัตโนมัติเมื่อไม่ได้เปิดเกิน <select id="nt-days">${[[0,"ปิดระบบอัตโนมัติ"],[10,"10 วัน"],[20,"20 วัน"],[30,"30 วัน"],[60,"60 วัน"],[90,"90 วัน"]].map(([v,l])=>`<option value="${v}"${NT_DAYS===v?" selected":""}>${l}</option>`).join("")}</select></label></div>`; }
 async function ntSet(id,patch){ try{ await DB.collection("note").doc(id).set(patch,{merge:true}); return true; }catch(e){ const x=explainErr(e); tell("<b>"+esc(x.title)+"</b>"); return false; } }
 async function ntToggleArch(id,restore){ const n=notes.find(v=>v._id===id); if(!n)return;
@@ -7194,13 +7199,24 @@ async function inkFillAt(wx,wy){ if(inkFillBusy||!ink.note)return; inkFillBusy=t
   pg.strokes=[...pg.strokes.filter(s=>!old.has(s)),{t:"i",id,c:"#000",w:0,mul:1,fill:1,p:[+X0.toFixed(2),+Y0.toFixed(2),0,+X1.toFixed(2),+Y1.toFixed(2),0]}]; pg.dirty=true;
   try{ inkUndoState(); }catch(e){} inkRedraw(); inkDirty(); if(edge&&ink.board)inkStatus("เติมเฉพาะส่วนที่เห็นบนจอ — ซูมออกเพื่อเติมทั้งช่อง","ok"); }
  catch(e){ console.error(e); inkStatus("เติมสีไม่สำเร็จ","bad"); } finally{ inkFillBusy=false; } }
-(function(){ const st=el("ink-stage"); if(!st)return;
- st.addEventListener("pointerdown",e=>{ if(ink.tool!=="fill"||!ink.note||ink.pres)return; if(e.target.closest("#ink-selbar,.ink-rulh,.ink-rulv,.ink-rulc,button,input,textarea"))return;
-  if(e.pointerType==="touch"&&(ink.penSeen||ink.ptrs&&ink.ptrs.size))return;   // นิ้ว = เลื่อน/ซูม เมื่อใช้ปากกา
-  e.preventDefault(); e.stopImmediatePropagation(); ink.rc=null; const [x,y]=inkToPage(e); inkFillAt(x,y); },true); })();
+// v14.14.99: ปากกา/เมาส์ = เติมทันที · นิ้ว = รอดูก่อน: ถ้าเป็นแตะสั้นๆ จุดเดียว (ไม่ลาก ไม่มีนิ้วที่สอง) ค่อยเติมตอนยกนิ้ว
+//            ลาก = เลื่อน · สองนิ้ว = ซูม/หมุน (ไม่เติมสีโดยไม่ตั้งใจ)
+(function(){ const st=el("ink-stage"); if(!st)return; let tap=null, touches=0;
+ const skip=e=>e.target.closest("#ink-selbar,.ink-rulh,.ink-rulv,.ink-rulc,button,input,textarea");
+ st.addEventListener("pointerdown",e=>{ if(ink.tool!=="fill"||!ink.note||ink.pres)return; if(skip(e))return;
+  const pt=(typeof inkPT==="function"?inkPT(e):e.pointerType);
+  if(pt==="touch"){ touches++; if(touches>1||(ink.ptrs&&[...ink.ptrs.values()].some(v=>v.type==="touch"))){ tap=null; return; }
+   ink.rc=null; tap={id:e.pointerId,x:e.clientX,y:e.clientY,t:Date.now(),p:inkToPage(e)}; return; }   // ให้ inkDown จัดการเลื่อน/ซูมตามปกติ
+  tap=null; e.preventDefault(); e.stopImmediatePropagation(); ink.rc=null; const [x,y]=inkToPage(e); inkFillAt(x,y); },true);
+ st.addEventListener("pointermove",e=>{ if(tap&&e.pointerId===tap.id&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>10)tap=null; },true);
+ const end=e=>{ if(e.pointerType==="touch"||(typeof inkPT==="function"&&inkPT(e)==="touch"))touches=Math.max(0,touches-1);
+  const t=tap; if(!t||e.pointerId!==t.id)return; tap=null; if(e.type!=="pointerup"||ink.tool!=="fill"||touches>0)return;
+  if(Date.now()-t.t>650||Math.hypot(e.clientX-t.x,e.clientY-t.y)>10)return; setTimeout(()=>inkFillAt(t.p[0],t.p[1]),0); };
+ st.addEventListener("pointerup",end,true); st.addEventListener("pointercancel",end,true);
+ el("inkdlg")&&el("inkdlg").addEventListener("close",()=>{ tap=null; touches=0; }); })();
 // ตัวเลือกของถังสี: ระดับปิดช่องว่างเส้น
 { const _t=inkToolbar; inkToolbar=function(){ const r=_t.apply(this,arguments); try{ const sz=el("ink-sizes"); if(sz&&ink.tool==="fill"){
-  sz.innerHTML=`<span class="ink-fillopt">🪣 ปิดช่องว่างเส้น <select id="ink-fillgap" aria-label="ปิดช่องว่างเส้น">${[[0,"ไม่ปิด"],[1,"เล็ก"],[2,"กลาง"],[3,"มาก"],[4,"มากสุด"]].map(([v,l])=>`<option value="${v}"${inkFillGap===v?" selected":""}>${l}</option>`).join("")}</select> · ใช้สีปากกาที่เลือก · แตะซ้ำเพื่อเปลี่ยนสี</span>`;
+  sz.innerHTML=`<span class="ink-fillopt">🪣 ปิดช่องว่างเส้น <select id="ink-fillgap" aria-label="ปิดช่องว่างเส้น">${[[0,"ไม่ปิด"],[1,"เล็ก"],[2,"กลาง"],[3,"มาก"],[4,"มากสุด"]].map(([v,l])=>`<option value="${v}"${inkFillGap===v?" selected":""}>${l}</option>`).join("")}</select> · แตะ = เติมสี · ลากนิ้ว = เลื่อน · สองนิ้ว = ซูม</span>`;
   const s=el("ink-fillgap"); s.onchange=()=>{ inkFillGap=+s.value; try{ localStorage.setItem(INKF_K,String(inkFillGap)); }catch(er){} }; ["pointerdown","click"].forEach(t=>s.addEventListener(t,ev=>ev.stopPropagation())); } }catch(e){} return r; }; }
 // ---------- แจ้งเตือนนอกแอป (Web Push) ----------
 const PUSH={checked:false,ready:false,cron:false,key:"",busy:false,msg:"",here:false,ep:"",gen:null};
@@ -10981,10 +10997,11 @@ function drResumeList(){ const out=[]; try{ for(let i=0;i<localStorage.length;i+
  const v=JSON.parse(localStorage.getItem(k)||"null"); if(!v||!v.snap)continue; const age=Date.now()-new Date(v.at).getTime(); if(!(age>=0&&age<3*864e5))continue;
  const f=v.snap.f||v.snap.fields||{}, h=v.snap.h||v.snap.html||{}; const title=(f["n-title"]||"").trim(), body=String(h["n-body"]||"").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
  if(!title&&!body)continue;
- const nid=k.slice(11); if(nid!=="new"){ const n=(notes||[]).find(x=>x._id===nid); if(n){ const nb=String(n.fmt==="h"?n.body||"":esc(n.body||"")).replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/\s+/g," ").trim(), db=body.replace(/&nbsp;/g," ").replace(/\s+/g," ").trim();
+ const nid=k.slice(11); if(nid!=="new"){ const n=(notes||[]).find(x=>x._id===nid); if(!n&&!LOADING&&(notes||[]).length){ localStorage.removeItem(k); i--; continue; }   // v14.14.101: ร่างของบันทึกที่ถูกลบไปแล้ว → ล้างทิ้ง (เดิมขึ้น “ยังโหลดบันทึกนี้ไม่เสร็จ”)
+  if(n){ const nb=String(n.fmt==="h"?n.body||"":esc(n.body||"")).replace(/<[^>]*>/g," ").replace(/&nbsp;/g," ").replace(/\s+/g," ").trim(), db=body.replace(/&nbsp;/g," ").replace(/\s+/g," ").trim();
   if(nb===db&&(n.title||"").trim()===title){ localStorage.removeItem(k); i--; continue; } } }   // ร่างที่เหมือนของที่บันทึกแล้ว = เปิดดูเฉย ๆ → ล้างทิ้ง
  out.push({key:k.slice(6),at:v.at,title:title||body.slice(0,30)}); } }catch(e){} return out.sort((a,b)=>a.at<b.at?1:-1); }
-function drResumeOpen(r){ const id=r.key.slice(5); let n=null; if(id!=="new"){ n=(notes||[]).find(x=>x._id===id); if(!n){ setFoot("ยังโหลดบันทึกนี้ไม่เสร็จ — ลองอีกครั้งในอีกสักครู่"); return; } }
+function drResumeOpen(r){ const id=r.key.slice(5); let n=null; if(id!=="new"){ n=(notes||[]).find(x=>x._id===id); if(!n){ if(!LOADING&&(notes||[]).length){ drLS.del(r.key); setFoot("บันทึกนี้ถูกลบไปแล้ว — ทิ้งร่างให้แล้ว"); } else setFoot("ยังโหลดบันทึกนี้ไม่เสร็จ — ลองอีกครั้งในอีกสักครู่"); return; } }
  openNote(n); let t=0; const iv=setInterval(()=>{ t++; const b=document.querySelector('#ndlg .dr-bar.has [data-dr="restore"]'); if(b){ clearInterval(iv); b.click(); } else if(t>20)clearInterval(iv); },100); }
 function drResumeBar(){ if(el("ndlg")&&el("ndlg").open)return; const L=drResumeList(); const old=el("drres"); if(old)old.remove(); if(!L.length)return;
  const r=L[0], b=document.createElement("div"); b.id="drres"; b.className="drres"; b.setAttribute("role","status");
@@ -11527,7 +11544,8 @@ async function artSet(id,v){ const n=notes.find(x=>x._id===id); if(!n)return; n.
 let NT_KEEPMTG=true;
 sub("meta/notearch",d=>{ if(d&&typeof d.mtg==="boolean")NT_KEEPMTG=d.mtg; });
 const ntAutoOk=n=>!(NT_KEEPMTG&&n.kind==="บันทึกการประชุม");
-{ const _a=ntArch; ntArch=function(n){ if(!n)return false; if(n.arch===true)return true; if(!ntAutoOk(n))return false; return _a.apply(this,arguments); }; }
+{ const _a=ntArch; ntArch=function(n){ if(!n)return false; if(n.pin)return false;   // v14.14.100: ปักหมุด = ไม่อยู่ในคลังเด็ดขาด (ทั้งอัตโนมัติและค้างจากเดิม)
+ if(n.arch===true)return true; if(!ntAutoOk(n))return false; return _a.apply(this,arguments); }; }
 // ใกล้เข้าคลัง: เหลือ ≤3 วัน
 const ntSoon=()=>NT_DAYS>0?notes.filter(n=>n.arch!==true&&!n.pin&&ntAutoOk(n)&&!ntArch(n)&&ntLast(n)&&ntIdle(n)>NT_DAYS-3):[];
 async function ntKeepAll(L){ for(const n of L){ await ntSet(n._id,{opened:ntToday()}); await new Promise(r=>setTimeout(r,80)); } setFoot("เก็บไว้ใช้ต่อแล้ว "+L.length+" รายการ — นับวันใหม่จากวันนี้"); }
@@ -11539,6 +11557,29 @@ async function ntKeepAll(L){ for(const n of L){ await ntSet(n._id,{opened:ntToda
 { const _w=wire; wire=function(){ _w.apply(this,arguments); if(view!=="note")return;
   const k=el("nt-keepall"); if(k)k.onclick=async()=>{ k.disabled=true; await ntKeepAll(ntSoon()); };
   const m=el("nt-keepmtg"); if(m)m.onchange=async()=>{ NT_KEEPMTG=m.checked; try{ await DB.doc("meta/notearch").set({days:NT_DAYS,mtg:NT_KEEPMTG}); }catch(x){ const y=explainErr(x); tell("<b>"+esc(y.title)+"</b>"); } render(); setFoot(NT_KEEPMTG?"บันทึกการประชุมจะไม่เข้าคลังเอง":"บันทึกการประชุมเข้าคลังอัตโนมัติได้เหมือนบันทึกอื่น"); }; }; }
+// v14.14.100: ดึงบันทึกที่ปักหมุดแต่ค้าง arch:true กลับรายการใช้งาน (ทำครั้งเดียวหลังโหลด · ซ้ำได้ปลอดภัย) · ปักหมุดตอนอยู่ในคลัง = ออกจากคลังทันที
+let ntPinFixDone=false;
+async function ntPinFix(){ if(ntPinFixDone||LOADING||!DB||!notes.length)return; ntPinFixDone=true; const L=notes.filter(n=>n.pin&&n.arch===true); for(const n of L){ await ntSet(n._id,{arch:false,opened:ntToday()}); await new Promise(r=>setTimeout(r,80)); } if(L.length)setFoot("ดึงบันทึกที่ปักหมุดกลับจากคลังแล้ว "+L.length+" รายการ"); }
+{ const _w=wire; wire=function(){ _w.apply(this,arguments); try{ ntPinFix(); }catch(e){} }; }
+// ===== v14.14.101: คลังเข้าใจง่ายขึ้น — ปุ่ม ⓘ อธิบาย + ตั้งค่าในที่เดียว · ป้าย “⏳ เข้าคลังใน X วัน” บนการ์ด (≤7 วัน) =====
+function ntArchHelp(){ const days=NT_DAYS, opt=[[0,"ปิด (เก็บเองเท่านั้น)"],[30,"30 วัน"],[60,"60 วัน"],[90,"90 วัน"],[180,"180 วัน"]];
+ tell(`<b>🏯 คลัง ทำงานยังไง</b>
+<div style="font-size:13.5px;line-height:1.85;margin-top:8px">
+<b>1. คลัง = ที่พักบันทึกที่ไม่ค่อยได้ใช้</b> — ไม่ได้ลบ · ยังอยู่ในโฟลเดอร์เดิม · ค้นหาเจอเสมอ<br>
+<b>2. เข้าคลังได้ 2 ทาง</b><br>&nbsp;&nbsp;• กดปุ่ม 🏯 บนการ์ด (เก็บเอง)<br>&nbsp;&nbsp;• ไม่ได้เปิดเกิน <b>${days?days+" วัน":"— (ปิดอยู่)"}</b> → เข้าคลังเอง · มีแถบเตือนก่อน 3 วัน + ป้าย ⏳ บนการ์ด<br>
+<b>3. ไม่เข้าคลังอัตโนมัติ</b>: 📌 บันทึกที่ปักหมุด${NT_KEEPMTG?" · บันทึกการประชุม":""}<br>
+<b>4. เอากลับ</b>: กด ↩ บนการ์ดในคลัง · หรือเปิดแก้ไขแล้วบันทึก · หรือปักหมุด<br>
+<b>5. ดูคลังเฉพาะโฟลเดอร์</b>: เข้าโฟลเดอร์ › ปุ่ม “🏯 คลังของโฟลเดอร์นี้” · ตัวเลข 🏯 บนชิปโฟลเดอร์ = จำนวนในคลังของโฟลเดอร์นั้น</div>
+<div style="margin-top:12px;padding:10px 12px;background:var(--paper);border-radius:12px;font-size:13px;display:grid;gap:8px">
+<label>เข้าคลังอัตโนมัติเมื่อไม่ได้เปิดเกิน <select id="nah-days">${opt.map(([v,l])=>`<option value="${v}"${days===v?" selected":""}>${l}</option>`).join("")}${opt.some(o=>o[0]===days)?"":`<option value="${days}" selected>${days} วัน</option>`}</select></label>
+<label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="nah-mtg"${NT_KEEPMTG?" checked":""} style="width:18px;height:18px;flex:none;margin:0"> บันทึกการประชุมไม่เข้าคลังเอง</label></div>`);
+ { const h=document.querySelector("#cdlg .dlg-h"); if(h){ const old=h.textContent; h.textContent="คลังบันทึก"; el("cdlg").addEventListener("close",()=>{ h.textContent=old; },{once:true}); } }
+ setTimeout(()=>{ const save=async()=>{ const d=el("nah-days"), m=el("nah-mtg"); if(!d||!m)return; NT_DAYS=+d.value; NT_KEEPMTG=m.checked; try{ await DB.doc("meta/notearch").set({days:NT_DAYS,mtg:NT_KEEPMTG}); }catch(x){ const y=explainErr(x); tell("<b>"+esc(y.title)+"</b>"); return; } render(); setFoot(NT_DAYS?"เข้าคลังอัตโนมัติเมื่อไม่ได้เปิดเกิน "+NT_DAYS+" วัน":"ปิดเข้าคลังอัตโนมัติแล้ว — คลังมีเฉพาะที่เก็บเอง"); };
+  ["nah-days","nah-mtg"].forEach(id=>{ const x=el(id); if(x)x.onchange=save; }); },50); }
+{ const _b=noteFolderBar; noteFolderBar=function(){ const h=_b.apply(this,arguments); const lab=NT_DAYS?"อัตโนมัติ "+NT_DAYS+" วัน":"เก็บเองเท่านั้น"; return h.replace(/(<button type="button" class="fchip fchip-arch[^>]*>[\s\S]*?<\/button>)/,m=>m+'<button type="button" class="fchip fchip-info" id="nt-arch-info" title="คลังทำงานยังไง / ตั้งค่า" aria-label="คลังทำงานยังไง">ⓘ '+lab+'</button>'); }; }
+document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("#nt-arch-info"); if(!b)return; e.preventDefault(); e.stopPropagation(); ntArchHelp(); },true);
+{ const _w=wire; wire=function(){ _w.apply(this,arguments); if(view!=="note"||R.noteArch||!NT_DAYS)return; try{ document.querySelectorAll("#view .notecard[data-nt]").forEach(c=>{ const n=notes.find(x=>x._id===c.dataset.nt); if(!n||n.pin||n.arch===true||!ntAutoOk(n)||!ntLast(n))return; const left=NT_DAYS-ntIdle(n)+1; if(left>7||left<1||c.querySelector(".nt-soonb"))return;
+  const t=c.querySelector(".nt1"); const s=document.createElement("span"); s.className="nt-soonb"; s.title="ไม่ได้เปิดนาน — เปิดดูหรือแก้ไขเพื่อนับใหม่ · ปักหมุดเพื่อไม่ให้เข้าคลัง"; s.textContent="⏳ เข้าคลังใน "+left+" วัน"; if(t)t.insertAdjacentElement("beforebegin",s); }); }catch(er){} }; }
 // ===== สมุด/กระดาน: ล็อกส่วนหัวไม่ให้เลื่อน — เลื่อนได้เฉพาะพื้นที่เขียน (v14.14.89) =====
 // จากวิดีโอ iPad: ปัดนิ้วบนแถบเครื่องมือ → ทั้งหน้าต่างเลื่อนขึ้น/ซ้าย-ขวา (หัวหาย ด้านล่างว่าง)
 // วิดีโอที่ 2: แตะชื่อสมุดเพื่อแก้ → แถบคีย์บอร์ดขึ้น → ภาพบนกระดานกระโดดลง/ขึ้นเอง
